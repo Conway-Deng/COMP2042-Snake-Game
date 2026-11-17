@@ -1,9 +1,6 @@
 package com.comp2042.model;
 
-import javafx.scene.image.Image;
-
 public class RainbowCoin extends Coin {
-    private Image image = new Image("resources/views/res/rainbowcoin.png");
 
     public RainbowCoin(int x, int y, Snake snek, Obstacle obstacle) {
         super(x, y, snek, obstacle);
@@ -19,7 +16,8 @@ public class RainbowCoin extends Coin {
         return speedBonus;
     }
 
-    public Image getImage() {
-        return image;
+    @Override
+    public String getImagePath() {
+        return "resources/views/res/rainbowcoin.png";
     }
 }
