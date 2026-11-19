@@ -2,7 +2,6 @@ package com.comp2042.view;
 
 import com.comp2042.model.Coin;
 import com.comp2042.model.Game;
-import com.comp2042.controller.MainMenuController;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
 
@@ -32,7 +31,7 @@ public class GameView {
 
 
     public Canvas gridCanvas;
-    public GraphicsContext gc;
+    private GraphicsContext gc;
 
     public Label gameOverLabel;
     public Label gameWonLabel;
@@ -45,10 +44,11 @@ public class GameView {
     private double initY;
     private double fullScale = 1;
     private boolean fullsize = false;
-    private int[][] turnArray = new int[MainMenuController.getxValue()][MainMenuController.getyValue()];
+    private int[][] turnArray;
 
     public GameView(Game game) {
         this.game = game;
+        clearTurns();
     }
 
     public void makeScene(Scene scene, Snake snek, Coin coin) {
@@ -101,10 +101,10 @@ public class GameView {
 
         gameOverLabel.setFont(new Font("Arial", 25 * fullScale));
         gameWonLabel.setFont(new Font("Arial", 25 * fullScale));
-        drawGrid(coin, snek, obstacle, gc, false, 0);
+        drawGrid(coin, snek, obstacle);
     }
 
-    public void drawGrid(Coin coin, Snake snek, Obstacle obstacle, GraphicsContext gc, boolean a, int b) {
+    public void drawGrid(Coin coin, Snake snek, Obstacle obstacle) {
         gc.setFill(Color.web("feffe4"));
         gc.fillRect(0, 0, gridCanvas.getWidth(), gridCanvas.getHeight());
 
@@ -152,7 +152,7 @@ public class GameView {
         SnapshotParameters params = new SnapshotParameters();
         params.setFill(Color.TRANSPARENT);
         Image rotatedImage = snakeHead.snapshot(params, null);
-        gc.drawImage(rotatedImage, (snek.getHead().x * game.getMultiplier()) * fullScale, (snek.getHead().y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale * fullScale, game.getMultiplier() * fullScale * fullScale);
+        gc.drawImage(rotatedImage, (snek.getHead().x * game.getMultiplier()) * fullScale, (snek.getHead().y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale, game.getMultiplier() * fullScale);
     }
 
     private void drawBody(Snake snek, Point point, int index) {
@@ -193,7 +193,11 @@ public class GameView {
             turnArray[(int) snek.getBody().get(0).getX()][(int) snek.getBody().get(0).getY()] = 0;
         }
 
-        gc.drawImage(rotatedImage, (point.x * game.getMultiplier()) * fullScale, (point.y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale * fullScale, game.getMultiplier() * fullScale * fullScale);
+        gc.drawImage(rotatedImage, (point.x * game.getMultiplier()) * fullScale, (point.y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale, game.getMultiplier() * fullScale);
+    }
+
+    public void clearTurns() {
+        turnArray = new int[game.getWidth()][game.getHeight()];
     }
 
     public void turnDir(Snake snek, KeyCode lastKey, KeyCode key) {

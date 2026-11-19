@@ -23,57 +23,42 @@ public class Snake {
         this.gy = y;
     }
 
+    /** Moves the head one cell. The game then calls ateCoin to finish the tail update. */
     public void move(char dir) {
-        body.add(new Point(head));
+        if (dead) {
+            return;
+        }
+        Point next = new Point(head);
         switch (dir) {
-            case 'U':
-                snakeDir = 0;
-                head.translate(0, -1);
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
-                    head.translate(0, 1);
-                    dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
-                    head.setLocation(head.getX(), gy - 1);
-                }
-                break;
-
-            case 'D':
-                snakeDir = 180;
-                head.translate(0, 1);
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
-                    head.translate(0, -1);
-                    dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
-                    head.setLocation(head.getX(), 0);
-                }
-                break;
-
-            case 'L':
-                snakeDir = 270;
-                head.translate(-1, 0);
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
-                    head.translate(1, 0);
-                    dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
-                    head.setLocation(gx - 1, head.getY());
-                }
-                break;
-
-            case 'R':
-                snakeDir = 90;
-                head.translate(1, 0);
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
-                    head.translate(-1, 0);
-                    dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
-                    head.setLocation(0, head.getY());
-                }
-                break;
+            case 'U' -> { snakeDir = 0; next.translate(0, -1); }
+            case 'D' -> { snakeDir = 180; next.translate(0, 1); }
+            case 'L' -> { snakeDir = 270; next.translate(-1, 0); }
+            case 'R' -> { snakeDir = 90; next.translate(1, 0); }
+            default -> throw new IllegalArgumentException("Unknown direction");
         }
-
-        if (body.size() > 4 && hitSelf() && !body.get(0).equals(head)) {
+        if (outsideBoard(next)) {
+            if (!ignoreBorders && !noBorder) {
+                dead = true;
+                return;
+            }
+            next.setLocation(Math.floorMod(next.x, gx), Math.floorMod(next.y, gy));
+        }
+        if (obstacle.contains(next) || hitsBody(next)) {
             dead = true;
+            return;
         }
+        body.add(new Point(head));
+        head.setLocation(next);
+    }
+
+    private boolean hitsBody(Point next) {
+        // The old tail leaves this cell during a normal move.
+        for (int i = 1; i < body.size(); i++) {
+            if (body.get(i).equals(next)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public int getBodyDir(int bodyCount) {
@@ -93,8 +78,8 @@ public class Snake {
         return head.equals(coin.getPos());
     }
 
-    private boolean borderControl() {
-        return head.getX() < 0 || head.getY() < 0 || head.getX() >= gx || head.getY() >= gy;
+    private boolean outsideBoard(Point cell) {
+        return cell.x < 0 || cell.y < 0 || cell.x >= gx || cell.y >= gy;
     }
 
     public boolean hitSelf() {
@@ -102,7 +87,11 @@ public class Snake {
     }
 
     public ArrayList<Point> getBody() {
-        return new ArrayList<>(body);
+        ArrayList<Point> copy = new ArrayList<>();
+        for (Point cell : body) {
+            copy.add(new Point(cell));
+        }
+        return copy;
     }
 
     public Point getHead() {
