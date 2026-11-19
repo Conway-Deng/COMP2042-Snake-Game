@@ -1,21 +1,28 @@
 package com.comp2042.model;
 
-import java.awt.*;
+import java.awt.Point;
+import java.util.ArrayList;
 import java.util.Random;
 
 public class Coin {
-    private Point pos;
+    private final Point pos;
 
     public Coin(int x, int y, Snake snek, Obstacle obstacle) {
-        int tx;
-        int ty;
-        do {
-            Random rnd = new Random();
-
-            tx = rnd.nextInt(x);
-            ty = rnd.nextInt(y);
-            pos = new Point(tx, ty);
-        } while (snek.getHead().equals(pos) || snek.getBody().contains(pos) || obstacle.getObstacles().contains(pos));
+        ArrayList<Point> available = new ArrayList<>();
+        Point head = snek.getHead();
+        ArrayList<Point> body = snek.getBody();
+        for (int row = 0; row < y; row++) {
+            for (int column = 0; column < x; column++) {
+                Point cell = new Point(column, row);
+                if (!cell.equals(head) && !body.contains(cell) && !obstacle.contains(cell)) {
+                    available.add(cell);
+                }
+            }
+        }
+        if (available.isEmpty()) {
+            throw new IllegalStateException("No free cell for a coin");
+        }
+        pos = available.get(new Random().nextInt(available.size()));
     }
 
     public Point getPos() {
