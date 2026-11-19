@@ -32,8 +32,7 @@ public class GameController {
     private String coinSoundPath = "resources/views/res/coinSound.wav";
     private Obstacle obstacle;
 
-    public static KeyCode key = KeyCode.LEFT;
-    public static KeyCode lastKey = KeyCode.LEFT;
+    private KeyCode key = KeyCode.LEFT;
     private boolean keyPressed = false;
 
     private int legacyScoreMultiplier = 2;
@@ -95,11 +94,11 @@ public class GameController {
     public void handle(KeyEvent event) {
         if (event.getCode().isArrowKey()) animation.play();
 
-        if (valKey(event.getCode()) && !keyPressed) {
-            lastKey = key;
+        if (isValidTurn(key, event.getCode()) && !keyPressed) {
+            KeyCode lastKey = key;
             key = event.getCode();
             keyPressed = true;
-            gameView.turnDir(snek);
+            gameView.turnDir(snek, lastKey, key);
         }
 
         if (event.getCode().equals(KeyCode.P)) {
@@ -132,15 +131,14 @@ public class GameController {
         }
     }
 
-    private boolean valKey(KeyCode key) {
-        if (!key.isArrowKey()) return false;
-        else {
-            if (key.equals(KeyCode.LEFT)) if (!this.key.equals(KeyCode.RIGHT)) return true;
-            if (key.equals(KeyCode.RIGHT)) if (!this.key.equals(KeyCode.LEFT)) return true;
-            if (key.equals(KeyCode.DOWN)) if (!this.key.equals(KeyCode.DOWN)) return true;
-            if (key.equals(KeyCode.UP)) return !this.key.equals(KeyCode.DOWN);
-            return false;
-        }
+    static boolean isValidTurn(KeyCode current, KeyCode requested) {
+        return switch (current) {
+            case LEFT -> requested.isArrowKey() && requested != KeyCode.RIGHT;
+            case RIGHT -> requested.isArrowKey() && requested != KeyCode.LEFT;
+            case UP -> requested.isArrowKey() && requested != KeyCode.DOWN;
+            case DOWN -> requested.isArrowKey() && requested != KeyCode.UP;
+            default -> false;
+        };
     }
 
     private void reset() {
