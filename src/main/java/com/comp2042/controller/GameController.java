@@ -2,9 +2,9 @@ package com.comp2042.controller;
 
 import com.comp2042.model.BlueCoin;
 import com.comp2042.model.Coin;
+import com.comp2042.model.CoinFactory;
 import com.comp2042.model.Game;
 import com.comp2042.view.GameView;
-import com.comp2042.model.GoldCoin;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.RainbowCoin;
 import com.comp2042.model.SilverCoin;
@@ -26,6 +26,7 @@ import java.util.Random;
 public class GameController {
     private Snake snek;
     private Coin coin;
+    private final CoinFactory coinFactory = new CoinFactory();
     private GameView gameView;
     private Game game;
     private Stage stage;
@@ -174,22 +175,6 @@ public class GameController {
     }
 
     private void newCoin() {
-        if (game.isPowerUp()) {
-            Random rnd = new Random();
-            int ran = rnd.nextInt(12);
-            if (ran == 1) {
-                coin = new GoldCoin(game.getWidth(), game.getHeight(), snek, obstacle);
-            } else if (ran == 2) {
-                coin = new RainbowCoin(game.getWidth(), game.getHeight(), snek, obstacle);
-            } else if (ran == 3) {
-                coin = new BlueCoin(game.getWidth(), game.getHeight(), snek, obstacle);
-            } else if (ran == 4 && obstacle.size() == 0) {
-                coin = new SilverCoin(game.getWidth(), game.getHeight(), snek, obstacle);
-            } else {
-                coin = new Coin(game.getWidth(), game.getHeight(), snek, obstacle);
-            }
-        } else {
-            coin = new Coin(game.getWidth(), game.getHeight(), snek, obstacle);
-        }
+        coin = coinFactory.create(game, snek, obstacle);
     }
 }
