@@ -5,7 +5,10 @@ import com.comp2042.model.Game;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
 
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.layout.StackPane;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -30,12 +33,12 @@ public class GameView {
     private final ImageView snakeTail = new ImageView(new Image("resources/views/res/snaketail.png"));
 
 
-    public Canvas gridCanvas;
+    private Canvas gridCanvas;
     private GraphicsContext gc;
 
-    public Label gameOverLabel;
-    public Label gameWonLabel;
-    public Label scoreLabel;
+    private Label gameOverLabel;
+    private Label gameWonLabel;
+    private Label scoreLabel;
     private boolean gameOverVis = false;
     private boolean gameWonVis = false;
 
@@ -77,6 +80,15 @@ public class GameView {
         scoreLabel.setVisible(true);
     }
 
+    /** Adds the board and its labels to the game layout. */
+    public void attachTo(StackPane pane) {
+        pane.getChildren().addAll(gridCanvas, gameOverLabel, gameWonLabel, scoreLabel);
+        pane.setPadding(new Insets(20));
+        StackPane.setAlignment(gameOverLabel, Pos.TOP_CENTER);
+        StackPane.setAlignment(gameWonLabel, Pos.TOP_CENTER);
+        StackPane.setAlignment(scoreLabel, Pos.BOTTOM_CENTER);
+    }
+
     public void scaleToFullscreen(boolean fullScreen, Stage primaryStage, Obstacle obstacle, Snake snek, Coin coin) {
         primaryStage.setFullScreen(fullScreen);
 
@@ -101,6 +113,9 @@ public class GameView {
 
         gameOverLabel.setFont(new Font("Arial", 25 * fullScale));
         gameWonLabel.setFont(new Font("Arial", 25 * fullScale));
+        gameOverLabel.setStyle(fullScreen ? "-fx-font-size: 50;" : "");
+        gameWonLabel.setStyle(fullScreen ? "-fx-font-size: 50;" : "");
+        scoreLabel.setStyle(fullScreen ? "-fx-font-size: 35;" : "");
         drawGrid(coin, snek, obstacle);
     }
 
