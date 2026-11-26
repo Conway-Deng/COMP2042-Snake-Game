@@ -4,6 +4,7 @@ import com.comp2042.model.BlueCoin;
 import com.comp2042.model.Coin;
 import com.comp2042.model.CoinFactory;
 import com.comp2042.model.Game;
+import com.comp2042.model.Level;
 import com.comp2042.view.GameView;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.RainbowCoin;
@@ -18,31 +19,32 @@ import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import java.util.List;
 import java.util.Random;
 
 public class GameController {
     private Snake snek;
     private Coin coin;
     private final CoinFactory coinFactory = new CoinFactory();
-    private GameView gameView;
-    private Game game;
-    private Stage stage;
-    private Obstacle obstacle;
+    private final GameView gameView;
+    private final Game game;
+    private final Stage stage;
+    private final Obstacle obstacle;
+    private final List<Level> levels;
+    private int levelIndex;
 
     private KeyCode key = KeyCode.LEFT;
     private boolean keyPressed = false;
 
-    public GameController(Snake snek, Coin coin, Game game, GameView gameView, Obstacle obstacle, Stage stage) {
-        this.snek = snek;
-        this.coin = coin;
+    public GameController(Game game, GameView gameView, Stage stage, List<Level> levels) {
         this.gameView = gameView;
         this.game = game;
         this.stage = stage;
-
-        this.obstacle = obstacle;
+        this.levels = List.copyOf(levels);
+        this.obstacle = new Obstacle(game.getWidth(), game.getHeight());
         stage.setOnHidden(event -> animation.stop());
         animation.setCycleCount(Animation.INDEFINITE);
-        animation.setRate(game.getSpeed());
+        reset();
     }
 
     private final Timeline animation = new Timeline(new KeyFrame(Duration.seconds(1), event -> tick()));
@@ -62,6 +64,9 @@ public class GameController {
         if (!snek.getDead() && snek.ateCoin(coin)) {
             powerCoin();
             game.incScore();
+            if (!levels.isEmpty()) {
+                levels.get(levelIndex).openGateIfReady(obstacle, game.getCoinsCollected());
+            }
             if (!game.gameWon()) {
                 newCoin();
             }
@@ -94,6 +99,11 @@ public class GameController {
             reset();
         }
 
+        if (event.getCode().equals(KeyCode.ENTER) && game.gameWon() && levelIndex + 1 < levels.size()) {
+            levelIndex++;
+            reset();
+        }
+
         if (event.getCode().equals(KeyCode.PLUS)) {
             gameView.scaleToFullscreen(true, stage, obstacle, snek, coin);
         }
@@ -120,19 +130,25 @@ public class GameController {
     }
 
     private void reset() {
-
         animation.stop();
         obstacle.reset();
         gameView.clearTurns();
 
+        if (levels.isEmpty()) {
+            game.resetScore();
+        } else {
+            Level level = levels.get(levelIndex);
+            game.resetScore(level.getCoinTarget());
+            level.placeWalls(obstacle);
+            gameView.showLevel(level, levelIndex + 1, levels.size());
+        }
+
         snek = new Snake(game.getWidth(), game.getHeight(), game.isNoBorder(), obstacle);
         coin = new Coin(game.getWidth(), game.getHeight(), snek, obstacle);
-
 
         animation.setRate(game.getSpeed());
         key = KeyCode.LEFT;
         keyPressed = false;
-        game.resetScore();
 
         gameView.gameWon();
         gameView.gameOver(snek);

@@ -37,6 +37,19 @@ public class Obstacle {
         }
     }
 
+    void add(Point cell) {
+        if (cell.x < 0 || cell.x >= width || cell.y < 0 || cell.y >= height) {
+            throw new IllegalArgumentException("Obstacle is outside the board: " + cell);
+        }
+        if (!contains(cell)) {
+            obstacles.add(new Point(cell));
+        }
+    }
+
+    void remove(Point cell) {
+        obstacles.remove(cell);
+    }
+
     public boolean contains(Point cell) {
         return obstacles.contains(cell);
     }
