@@ -11,7 +11,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Checks the challenge targets, shortcut reset and map layout. */
 class LevelTest {
+    /** Checks both sides of the collection threshold on each map. */
     @Test
     void eachLevelEndsAtItsCoinTarget() {
         Game game = new Game(20, 20, false, 'N');
@@ -28,6 +30,7 @@ class LevelTest {
         }
     }
 
+    /** Checks both gate cells, an adjacent permanent wall and the restored map. */
     @Test
     void shortcutOpensAfterThreeCoinsAndClosesOnRetry() {
         Level shortcut = Level.challengeLevels().get(1);
@@ -52,6 +55,7 @@ class LevelTest {
         assertTrue(obstacles.contains(secondGateCell));
     }
 
+    /** Checks spawn safety and static connectivity before any shortcut opens. */
     @Test
     void bothMapsKeepTheSpawnClearAndCoinsReachableWithTheGateClosed() {
         for (Level level : Level.challengeLevels()) {

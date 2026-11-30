@@ -3,7 +3,9 @@ package com.comp2042.model;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/** Checks coin selection with known rolls. */
 class CoinFactoryTest {
+    /** Checks the two rolls involved in the original rainbow coin bug. */
     @Test
     void rollsOneAndTwoCreateDifferentCoinTypes() {
         Game game = new Game(4, 4, true, 'N');
@@ -15,6 +17,7 @@ class CoinFactoryTest {
         assertEquals(RainbowCoin.class, factory.createForRoll(2, game, snake, obstacles).getClass());
     }
 
+    /** Checks that a silver coin roll falls back to a regular coin once an obstacle exists. */
     @Test
     void silverIsOnlyAvailableBeforeObstaclesArePlaced() {
         Game game = new Game(4, 4, true, 'N');

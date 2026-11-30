@@ -6,7 +6,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Checks obstacle placement, board capacity and restart rules. */
 class BoardTest {
+    /** Checks that placing obstacles on a nearly full board preserves one valid cell for the coin. */
     @Test
     @Timeout(2)
     void almostFullBoardKeepsObstaclesUniqueAndLeavesACoinCell() {
@@ -26,6 +28,7 @@ class BoardTest {
         assertEquals(coin.getPos(), new Coin(4, 4, snake, obstacles).getPos());
     }
 
+    /** Checks the win threshold before and after resetting the board. */
     @Test
     void obstacleCountChangesTheWinTargetUntilRestart() {
         Game game = new Game(4, 4, true, 'N');
@@ -41,6 +44,11 @@ class BoardTest {
         assertTrue(game.gameWon());
     }
 
+    /**
+     * Simulates collecting several coins to exercise the win counter.
+     * @param game the game whose counter to advance
+     * @param count number of coins to count
+     */
     private void collect(Game game, int count) {
         for (int i = 0; i < count; i++) {
             game.incScore();

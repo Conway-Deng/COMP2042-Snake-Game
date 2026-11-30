@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** Tests the score displayed for a game. */
 class GameTest {
+    /** Confirms that awarded points are visible and a restart resets them to zero. */
     @Test
     void resetClearsThePointsEarnedDuringPlay() {
         Game game = new Game(20, 20, true, 'N');

@@ -7,17 +7,25 @@ public class CoinFactory {
     private final Random random = new Random();
 
     /**
-     * Creates a coin for the current game.
-     * @param game board dimensions and special coin setting
-     * @param snake current snake, whose cells must stay free of coins
-     * @param obstacles currently blocked cells
-     * @return a coin at a free cell
+     * Chooses a coin for the current game and places it in a free cell.
+     * @param game the game settings that control board size and special coins
+     * @param snake the snake whose occupied cells are excluded
+     * @param obstacles the blocked cells excluded from placement
+     * @return the new coin
      */
     public Coin create(Game game, Snake snake, Obstacle obstacles) {
         int roll = game.isPowerUp() ? random.nextInt(12) : 0;
         return createForRoll(roll, game, snake, obstacles);
     }
 
+    /**
+     * Creates the coin for a known roll so that the selection rules can be tested without random odds.
+     * @param roll the value used to choose the coin type
+     * @param game the game that supplies the board dimensions
+     * @param snake the snake whose occupied cells are excluded
+     * @param obstacles the blocked cells and the condition for spawning a silver coin
+     * @return the selected coin in a free cell
+     */
     Coin createForRoll(int roll, Game game, Snake snake, Obstacle obstacles) {
         int width = game.getWidth();
         int height = game.getHeight();

@@ -5,8 +5,8 @@ import com.comp2042.model.Game;
 import com.comp2042.model.Level;
 import com.comp2042.view.GameView;
 import com.comp2042.view.ViewManager;
-
 import com.comp2042.view.GameAudio;
+
 import javafx.fxml.FXML;
 import javafx.scene.Scene;
 import javafx.scene.control.Slider;
@@ -17,6 +17,7 @@ import javafx.stage.Stage;
 
 import java.util.List;
 
+/** Opens classic or challenge play using the volume chosen in the menu. */
 public class MainMenuController {
 
     private static final int X_VALUE = 20;
@@ -29,14 +30,20 @@ public class MainMenuController {
     private final GameAudio audio = new GameAudio();
     private final ViewManager viewManager = Main.getViewManager();
 
+    /** Opens a new game when the player presses Start and closes the menu window. */
     public void handleStart() {
         launchSnake(List.of());
     }
 
+    /** Opens the two fixed challenge maps in play order. */
     public void handleChallenge() {
         launchSnake(Level.challengeLevels());
     }
 
+    /**
+     * Creates the selected game, attaches its controls and shows the board.
+     * @param levels ordered challenge maps, or an empty list for classic play
+     */
     private void launchSnake(List<Level> levels) {
         viewManager.initGameStage();
         Stage gameStage = viewManager.getGameStage();
@@ -66,7 +73,4 @@ public class MainMenuController {
         viewManager.getPrimaryStage().close();
         gameStage.show();
     }
-
-
-
 }

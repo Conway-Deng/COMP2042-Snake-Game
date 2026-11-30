@@ -12,6 +12,14 @@ public final class Level {
     private final List<Point> gateCells;
     private final int gateTarget;
 
+    /**
+     * Defines one fixed challenge map.
+     * @param name title shown above the board
+     * @param coinTarget pickups needed to finish
+     * @param walls initial blocked cells
+     * @param gateCells walls removed when the shortcut opens
+     * @param gateTarget pickups required to open the shortcut
+     */
     private Level(String name, int coinTarget, List<Point> walls, List<Point> gateCells, int gateTarget) {
         this.name = name;
         this.coinTarget = coinTarget;
@@ -20,7 +28,10 @@ public final class Level {
         this.gateTarget = gateTarget;
     }
 
-    /** Builds the two challenge maps for the 20 by 20 board. */
+    /**
+     * Builds the two maps for the twenty-cell-square challenge board.
+     * @return corridor and shortcut levels in play order
+     */
     public static List<Level> challengeLevels() {
         List<Point> corridors = new ArrayList<>();
         for (int x = 4; x <= 15; x++) {
@@ -41,14 +52,21 @@ public final class Level {
         );
     }
 
-    /** Places the level walls on an empty board, including the closed gate. */
+    /**
+     * Places the initial blocked cells, including a closed shortcut.
+     * @param obstacles empty board for this round
+     */
     public void placeWalls(Obstacle obstacles) {
         for (Point wall : walls) {
             obstacles.add(wall);
         }
     }
 
-    /** Removes the gate cells once the collection target for the shortcut is met. */
+    /**
+     * Removes the shortcut walls when enough coins have been collected.
+     * @param obstacles live blocked cells
+     * @param coinsCollected pickup count for this round
+     */
     public void openGateIfReady(Obstacle obstacles, int coinsCollected) {
         if (hasGate() && coinsCollected >= gateTarget) {
             for (Point cell : gateCells) {
@@ -57,22 +75,43 @@ public final class Level {
         }
     }
 
+    /**
+     * Reads the map title.
+     * @return level name
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * Reads the collection goal.
+     * @return coins needed to finish
+     */
     public int getCoinTarget() {
         return coinTarget;
     }
 
+    /**
+     * Checks whether the map contains a shortcut.
+     * @return true if the map defines gate cells
+     */
     public boolean hasGate() {
         return !gateCells.isEmpty();
     }
 
+    /**
+     * Checks whether a cell belongs to the map’s gate.
+     * @param cell board position to check
+     * @return true if the position is a gate cell in the original map
+     */
     public boolean isGateCell(Point cell) {
         return gateCells.contains(cell);
     }
 
+    /**
+     * Reads the shortcut threshold.
+     * @return number of coins required to open the gate, or zero for a map without a gate
+     */
     public int getGateTarget() {
         return gateTarget;
     }
