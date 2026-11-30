@@ -6,6 +6,7 @@ import com.comp2042.model.CoinFactory;
 import com.comp2042.model.Game;
 import com.comp2042.model.Level;
 import com.comp2042.view.GameView;
+import com.comp2042.view.GameAudio;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.RainbowCoin;
 import com.comp2042.model.SilverCoin;
@@ -27,6 +28,7 @@ public class GameController {
     private Coin coin;
     private final CoinFactory coinFactory = new CoinFactory();
     private final GameView gameView;
+    private final GameAudio audio;
     private final Game game;
     private final Stage stage;
     private final Obstacle obstacle;
@@ -36,7 +38,8 @@ public class GameController {
     private KeyCode key = KeyCode.LEFT;
     private boolean keyPressed = false;
 
-    public GameController(Game game, GameView gameView, Stage stage, List<Level> levels) {
+    public GameController(Game game, GameView gameView, Stage stage, List<Level> levels, GameAudio audio) {
+        this.audio = audio;
         this.gameView = gameView;
         this.game = game;
         this.stage = stage;
@@ -62,6 +65,7 @@ public class GameController {
             default -> throw new IllegalStateException("Expected an arrow key");
         }
         if (!snek.getDead() && snek.ateCoin(coin)) {
+            audio.playCoin();
             powerCoin();
             game.incScore();
             if (!levels.isEmpty()) {
@@ -113,9 +117,7 @@ public class GameController {
         }
 
         if (event.getCode().equals(KeyCode.ESCAPE)) {
-            MainMenuController mainMenuController = new MainMenuController();
-            mainMenuController.getViewManager().getPrimaryStage().show();
-            mainMenuController.getViewManager().getGameStage().close();
+            stage.close();
         }
     }
 

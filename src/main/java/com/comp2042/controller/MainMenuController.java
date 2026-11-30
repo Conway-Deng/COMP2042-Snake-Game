@@ -6,7 +6,11 @@ import com.comp2042.model.Level;
 import com.comp2042.view.GameView;
 import com.comp2042.view.ViewManager;
 
+import com.comp2042.view.GameAudio;
+import javafx.fxml.FXML;
 import javafx.scene.Scene;
+import javafx.scene.control.Slider;
+import javafx.stage.WindowEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
@@ -20,6 +24,9 @@ public class MainMenuController {
     private static final boolean POWER_UP = true;
     private static final char DIFFICULTY = 'N';
 
+    @FXML
+    private Slider volumeSlider;
+    private final GameAudio audio = new GameAudio();
     private final ViewManager viewManager = Main.getViewManager();
 
     public void handleStart() {
@@ -51,16 +58,15 @@ public class MainMenuController {
             scene = new Scene(challengePane);
         }
 
-        GameController controller = new GameController(game, gameView, gameStage, levels);
+        audio.setVolume(volumeSlider.getValue() / 100.0);
+        GameController controller = new GameController(game, gameView, gameStage, levels, audio);
+        gameStage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> viewManager.getPrimaryStage().show());
         scene.setOnKeyPressed(controller::handle);
         gameStage.setScene(scene);
         viewManager.getPrimaryStage().close();
         gameStage.show();
     }
 
-    public ViewManager getViewManager() {
-        return viewManager;
-    }
 
 
 }

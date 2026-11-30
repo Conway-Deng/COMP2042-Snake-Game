@@ -77,3 +77,7 @@
 .challengeHud #challengeTitle {
     -fx-font-size: 19;
 }
+
+#volumeLabel {
+    -fx-font-size: 17;
+}
