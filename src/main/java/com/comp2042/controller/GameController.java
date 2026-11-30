@@ -23,6 +23,7 @@ import javafx.util.Duration;
 import java.util.List;
 import java.util.Random;
 
+/** Handles keyboard input and advances the game on each JavaFX tick. */
 public class GameController {
     private Snake snek;
     private Coin coin;
@@ -38,6 +39,14 @@ public class GameController {
     private KeyCode key = KeyCode.LEFT;
     private boolean keyPressed = false;
 
+    /**
+     * Starts the timer controls and prepares the first round.
+     * @param game score and board settings
+     * @param gameView board and status display
+     * @param stage game window
+     * @param levels challenge maps in order, or an empty list for classic play
+     * @param audio coin pickup sound
+     */
     public GameController(Game game, GameView gameView, Stage stage, List<Level> levels, GameAudio audio) {
         this.audio = audio;
         this.gameView = gameView;
@@ -52,6 +61,9 @@ public class GameController {
 
     private final Timeline animation = new Timeline(new KeyFrame(Duration.seconds(1), event -> tick()));
 
+    /**
+     * Advances the snake once, handles coin collection, refreshes the display and stops the timer when the run ends.
+     */
     private void tick() {
         if (snek.getDead() || game.gameWon()) {
             animation.stop();
@@ -85,6 +97,10 @@ public class GameController {
         }
     }
 
+    /**
+     * Handles steering, pause, restart, level advancement, display size and menu return.
+     * @param event key press in the game scene
+     */
     public void handle(KeyEvent event) {
         if (event.getCode().isArrowKey() && !snek.getDead() && !game.gameWon()) animation.play();
 
@@ -121,6 +137,12 @@ public class GameController {
         }
     }
 
+    /**
+     * Checks whether an arrow key can be accepted without reversing the snake.
+     * @param current the direction already selected
+     * @param requested the key the player pressed
+     * @return true if the request is an arrow key and does not reverse the current direction
+     */
     static boolean isValidTurn(KeyCode current, KeyCode requested) {
         return switch (current) {
             case LEFT -> requested.isArrowKey() && requested != KeyCode.RIGHT;
@@ -131,6 +153,7 @@ public class GameController {
         };
     }
 
+    /** Rebuilds the current round, placing fixed walls before the snake and first coin. */
     private void reset() {
         animation.stop();
         obstacle.reset();
@@ -159,6 +182,9 @@ public class GameController {
         gameView.drawGrid(coin, snek, obstacle);
     }
 
+    /**
+     * Clears temporary movement effects, applies the collected coin's effect and awards its points.
+     */
     private void powerCoin() {
         animation.setRate(game.getSpeed());
         snek.ignoreBorders(false);
@@ -175,6 +201,7 @@ public class GameController {
         game.addPoints(coin.getPoints());
     }
 
+    /** Asks the factory to place the next coin after a collection. */
     private void newCoin() {
         coin = coinFactory.create(game, snek, obstacle);
     }

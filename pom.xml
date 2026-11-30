@@ -15,7 +15,7 @@
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <javafx.version>25.0.1</javafx.version>
-        <!-- Main class (package "resources" matches the original project layout) -->
+        <!-- JavaFX entry point used by the Maven run goal -->
         <mainClass>com.comp2042.Main</mainClass>
     </properties>
 
@@ -102,6 +102,17 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <version>3.11.2</version>
+                <configuration>
+                    <show>private</show>
+                    <doclint>all,-missing</doclint>
+                    <detectJavaApiLink>false</detectJavaApiLink>
+                    <outputDirectory>${project.basedir}/Javadoc</outputDirectory>
+                </configuration>
             </plugin>
         </plugins>
     </build>

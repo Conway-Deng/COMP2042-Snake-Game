@@ -27,6 +27,7 @@ import java.awt.Point;
 import java.util.HashMap;
 import java.util.Map;
 
+/** Draws the board and shows the score and game status. */
 public class GameView {
     private final Map<String, Image> coinImages = new HashMap<>();
     private final ImageView snakeHead = new ImageView(new Image("resources/views/res/snakehead.png"));
@@ -57,11 +58,16 @@ public class GameView {
     private boolean fullsize = false;
     private int[][] turnArray;
 
+    /**
+     * Creates a view for a board and loads its snake sprites.
+     * @param game the game that supplies board size, scale and score
+     */
     public GameView(Game game) {
         this.game = game;
         clearTurns();
     }
 
+    /** Creates the canvas and status labels using the board dimensions. */
     public void makeScene() {
         initX = game.getWidth() * game.getMultiplier();
         initY = game.getHeight() * game.getMultiplier();
@@ -86,7 +92,10 @@ public class GameView {
         scoreLabel.setVisible(true);
     }
 
-    /** Adds the board and its labels to the game layout. */
+    /**
+     * Places the canvas and status labels in the game layout.
+     * @param pane the layout container in the game scene
+     */
     public void attachTo(StackPane pane) {
         pane.getChildren().addAll(gridCanvas, gameOverLabel, gameWonLabel, scoreLabel);
         pane.setPadding(new Insets(20));
@@ -95,7 +104,10 @@ public class GameView {
         StackPane.setAlignment(scoreLabel, Pos.BOTTOM_CENTER);
     }
 
-    /** Adds the challenge title, progress, and controls above the game board. */
+    /**
+     * Places the level, progress and control labels above a challenge board.
+     * @param pane root layout of the challenge window
+     */
     public void attachChallengeHud(BorderPane pane) {
         levelLabel = new Label();
         progressLabel = new Label();
@@ -109,7 +121,12 @@ public class GameView {
         pane.setTop(challengeHud);
     }
 
-    /** Updates the title and messages when a challenge round starts. */
+    /**
+     * Sets the level title and chooses the round completion message.
+     * @param level map being played
+     * @param number one-based level number
+     * @param total number of levels in the challenge
+     */
     public void showLevel(Level level, int number, int total) {
         this.level = level;
         finalLevel = number == total;
@@ -117,6 +134,14 @@ public class GameView {
         gameWonLabel.setText(finalLevel ? "CHALLENGE COMPLETE" : "LEVEL CLEAR");
     }
 
+    /**
+     * Switches screen modes, resizes the canvas and redraws the current board.
+     * @param fullScreen whether to enter full-screen mode
+     * @param primaryStage the game window to resize
+     * @param obstacle current blocked cells
+     * @param snek current snake to draw
+     * @param coin current coin to draw
+     */
     public void scaleToFullscreen(boolean fullScreen, Stage primaryStage, Obstacle obstacle, Snake snek, Coin coin) {
         primaryStage.setFullScreen(fullScreen);
 
@@ -153,6 +178,12 @@ public class GameView {
         drawGrid(coin, snek, obstacle);
     }
 
+    /**
+     * Redraws the board, coin, snake and obstacles.
+     * @param coin current coin to draw
+     * @param snek current snake to draw
+     * @param obstacle current blocked cells
+     */
     public void drawGrid(Coin coin, Snake snek, Obstacle obstacle) {
         gc.setFill(Color.web("feffe4"));
         gc.fillRect(0, 0, gridCanvas.getWidth(), gridCanvas.getHeight());
@@ -173,6 +204,11 @@ public class GameView {
         }
     }
 
+    /**
+     * Loads a coin sprite once and reuses it for later frames.
+     * @param coin the coin whose sprite is needed
+     * @return the image for that coin type
+     */
     private Image coinImage(Coin coin) {
         String path = coin.getImagePath();
         if (!coinImages.containsKey(path)) {
@@ -181,6 +217,10 @@ public class GameView {
         return coinImages.get(path);
     }
 
+    /**
+     * Draws the head sprite at the current position and heading.
+     * @param snek the snake whose head to draw
+     */
     private void drawHead(Snake snek) {
         snakeHead.setRotate(snek.getSnakeDir());
         SnapshotParameters params = new SnapshotParameters();
@@ -189,6 +229,12 @@ public class GameView {
         gc.drawImage(rotatedImage, (snek.getHead().x * game.getMultiplier()) * fullScale, (snek.getHead().y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale, game.getMultiplier() * fullScale);
     }
 
+    /**
+     * Chooses a tail, straight or corner sprite for one body segment.
+     * @param snek the snake that owns the segment
+     * @param point the segment's board position
+     * @param index the segment's index from the tail
+     */
     private void drawBody(Snake snek, Point point, int index) {
         Image rotatedImage;
         if (snek.getBody().size() <= 1) {
@@ -230,10 +276,17 @@ public class GameView {
         gc.drawImage(rotatedImage, (point.x * game.getMultiplier()) * fullScale, (point.y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale, game.getMultiplier() * fullScale);
     }
 
+    /** Forgets the old corner positions when starting or restarting a round. */
     public void clearTurns() {
         turnArray = new int[game.getWidth()][game.getHeight()];
     }
 
+    /**
+     * Records a corner at the current head position so the body follows it on later frames.
+     * @param snek the snake at the turn cell
+     * @param lastKey direction before the turn
+     * @param key direction after the turn
+     */
     public void turnDir(Snake snek, KeyCode lastKey, KeyCode key) {
         if ((lastKey == KeyCode.LEFT && key == KeyCode.UP) || (lastKey == KeyCode.DOWN && key == KeyCode.RIGHT)) {
             turnArray[(int) snek.getHead().getX()][(int) snek.getHead().getY()] = 2;
@@ -246,6 +299,10 @@ public class GameView {
         } else turnArray[(int) snek.getHead().getX()][(int) snek.getHead().getY()] = 0;
     }
 
+    /**
+     * Updates the loss message after a collision or restart.
+     * @param snek the snake whose survival state to check
+     */
     public void gameOver(Snake snek) {
         if (snek.getDead() && !gameOverVis) {
             gameOverVis = true;
@@ -256,6 +313,7 @@ public class GameView {
         }
     }
 
+    /** Shows or hides the victory message using the current game state. */
     public void gameWon() {
         if (game.gameWon() && !gameWonVis) {
             gameWonVis = true;
@@ -266,6 +324,7 @@ public class GameView {
         }
     }
 
+    /** Refreshes points and, in challenge mode, progress and shortcut information. */
     public void updateScoreLabel() {
         scoreLabel.setText("Score: " + game.getScorePoints());
         if (level == null) {

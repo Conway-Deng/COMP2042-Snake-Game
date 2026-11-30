@@ -1,0 +1,73 @@
+# Snake Game
+
+## GitHub
+
+[Conway-Deng/COMP2042-Snake-Game](https://github.com/Conway-Deng/COMP2042-Snake-Game). Maintained from the [COMP2042 starter game](https://github.com/kooitt/CW2026).
+
+## Compilation Instructions
+
+1. Install a **64-bit JDK 25** and check `java -version` and `javac -version` in a terminal. The Windows build was tested with JDK 25.0.2, Maven Wrapper 3.9.9 and JavaFX 25.0.1. The compiler release is 21. Use JDK 25 to reproduce this build and run its JavaFX libraries.
+2. Unzip the project and open the **snake-game** folder containing `pom.xml` in IntelliJ IDEA. Select JDK 25 as the project SDK and Maven runner JDK. The wrapper downloads Maven and any missing dependencies on the first build.
+3. In that folder run `.\mvnw.cmd clean test` in PowerShell. This compiles the sources and runs the JUnit tests. On macOS or Linux use `sh ./mvnw clean test`.
+4. Start the game with `.\mvnw.cmd javafx:run` on Windows or `sh ./mvnw javafx:run` on macOS or Linux. In IntelliJ the same goal is under **Maven → Plugins → javafx → javafx:run**. Choose Start for classic play or Challenge for the two maps.
+5. To regenerate the linked class and method documentation, run `.\mvnw.cmd javadoc:javadoc` and open `Javadoc/apidocs/index.html` in the project. The submission's standalone documentation starts at `Javadoc/index.html`.
+
+## Implemented and Working Properly
+
+| What to try | What happens |
+|---|---|
+| Start | Classic Snake on a 20 × 20 board. An arrow starts movement. Collect coins for points and avoid walls, obstacles and your body. Gold gives extra points, rainbow increases speed temporarily, blue permits a temporary border crossing, and silver creates obstacles. |
+| Challenge → Corridors | Navigate between two rows of walls and collect five coins. Press Enter after winning to start the second map. |
+| Challenge → Shortcut | A divider changes the route. Its two marked cells open after the third pickup. Seven pickups finish the challenge. The counter tracks coins separately from score points. |
+| Controls | Arrow keys steer and reject a direct reversal. P pauses, an arrow resumes, Tab retries the current round and Esc returns to the menu. Plus and minus switch display size. |
+| Coin sound | Set Volume in the menu before starting. Each successful pickup plays the supplied clip at the chosen level. Zero mutes it. |
+| Restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |
+
+The six test classes contain 12 JUnit tests. They cover score reset, turn rules, borders, board capacity, coin selection and challenge rules. GitHub Actions runs Maven tests on pull requests into `master`.
+
+## Implemented but Not Working Properly
+
+No reproducible fault was observed in the routes above. Audio clip loading was checked programmatically. Audible output depends on the playback device. If audio is unavailable, play can continue without the pickup sound.
+
+## Features Not Implemented
+
+There is no difficulty selector in the menu. Classic uses the starter's normal setting. The new menu choice selects fixed challenge maps. Volume is kept while the menu is open and resets to its default when the application is relaunched. These limits kept the extension focused on the two playable levels.
+
+## New Java Classes
+
+Production paths below start at `src/main/java/com/comp2042/`. Test paths start at `src/test/java/com/comp2042/`.
+
+| Class or test file | Purpose |
+|---|---|
+| `model/Level.java` | Holds the layout, goal and optional gate for each challenge map. Both rounds use the same controller. |
+| `model/CoinFactory.java` | Selects and constructs the next coin. A fixed roll can be tested without waiting for a rare pickup. |
+| `view/GameAudio.java` | Loads the existing WAV on first use and plays it at the selected volume. |
+| `controller/GameControllerTest.java` | Checks rejection of reverse directions and acceptance of a legal turn. |
+| `model/GameTest.java` | Checks adding points and resetting them. |
+| `model/SnakeTest.java` | Checks crossing the left edge in normal and border-free play. |
+| `model/BoardTest.java` | Checks near-full placement and restoration of the win target. |
+| `model/CoinFactoryTest.java` | Checks coin type selection and the restriction on silver coins. |
+| `model/LevelTest.java` | Checks goals, gate opening and retry, and whether all unblocked map cells are connected to the spawn. |
+
+## Modified Java Classes
+
+| File under the production path above | Change and reason |
+|---|---|
+| `Main.java`, `view/ViewManager.java` | Updated references after moving the classes into packages and documented the entry point and the two windows. The menu is still loaded from FXML. |
+| `controller/MainMenuController.java` | Starts classic or challenge play, shares the volume selection and reopens the existing menu after a game closes. |
+| `controller/GameController.java` | Keeps input private, rejects reversals, delegates coin creation and advances a round one tick at a time. Restart is shared by the two modes so a retry recreates the right walls and target. |
+| `view/GameView.java` | Owns sprites, board drawing, overlays and the challenge status display. The controller asks it to update the display without manipulating its labels. |
+| `model/Snake.java` | Calculates movement and collisions without loading JavaFX images. Position accessors return copies so outside code cannot move the snake by changing a returned point. |
+| `model/Game.java` | Keeps score points separate from the pickup count, accepts a round-specific win target and resets both counters. |
+| `model/Obstacle.java` | Selects valid unoccupied cells for random obstacles and supports placing or removing particular walls for a challenge map. |
+| `model/Coin.java` | Chooses from available cells and provides a sprite path for the view. This avoids repeated random guesses on a crowded board. |
+| `model/BlueCoin.java`, `model/GoldCoin.java`, `model/RainbowCoin.java`, `model/SilverCoin.java` | Each identifies its own sprite without loading it. The existing rewards and special effects remain part of classic play. |
+
+`src/main/resources/resources/views/MainMenu.fxml` and `styling.css` provide the new menu controls. `pom.xml` defines testing, packaging and documentation. The workflow lives under `.github/workflows/`.
+
+## Unexpected Problems
+
+- The starter wrapper pointed to a Maven distribution named only `3`. Specifying the full `3.9.9` release in `.mvn/wrapper/maven-wrapper.properties` lets a clean checkout obtain Maven.
+- Running `Main` directly as an ordinary IntelliJ Java application could report missing JavaFX runtime components. The Maven JavaFX goal starts the game with the JavaFX libraries declared in `pom.xml`.
+- Random coin selection made a duplicated condition easy to miss during play. Factory tests use known rolls to check gold and rainbow independently.
+- Walls could occupy an invalid cell or make random placement retry indefinitely on a crowded board. Scanning valid cells bounds the work. A 4 × 4 regression test requests more obstacles than can fit.
