@@ -54,9 +54,18 @@ public class Game {
     }
 
     public void resetScore() {
-        maxScore = width * height - 2;
+        resetScore(width * height - 2);
+    }
+
+    /** Starts a fresh round with a specific number of coins needed to win. */
+    public void resetScore(int coinTarget) {
+        maxScore = coinTarget;
         score = 0;
         scorePoints = 0;
+    }
+
+    public int getCoinsCollected() {
+        return score;
     }
 
     public double getMultiplier() {

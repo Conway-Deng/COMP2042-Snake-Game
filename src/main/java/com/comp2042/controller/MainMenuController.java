@@ -1,16 +1,17 @@
 package com.comp2042.controller;
 
-import com.comp2042.model.Coin;
-import com.comp2042.model.Game;
-import com.comp2042.view.GameView;
 import com.comp2042.Main;
-import com.comp2042.model.Obstacle;
-import com.comp2042.model.Snake;
+import com.comp2042.model.Game;
+import com.comp2042.model.Level;
+import com.comp2042.view.GameView;
 import com.comp2042.view.ViewManager;
 
 import javafx.scene.Scene;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+
+import java.util.List;
 
 public class MainMenuController {
 
@@ -19,36 +20,42 @@ public class MainMenuController {
     private static final boolean POWER_UP = true;
     private static final char DIFFICULTY = 'N';
 
-    private Scene gameScene;
-
-    private ViewManager viewManager = Main.getViewManager();
+    private final ViewManager viewManager = Main.getViewManager();
 
     public void handleStart() {
-        viewManager.initGameStage();
-
-        Stage gameStage = viewManager.getGameStage();
-        launchSnake(gameStage);
-        gameStage.setScene(gameScene);
-        viewManager.getPrimaryStage().close();
-        gameStage.show();
+        launchSnake(List.of());
     }
 
-    private void launchSnake(Stage gameStage) {
-        Game game = new Game(X_VALUE, Y_VALUE, POWER_UP, DIFFICULTY);
-        Obstacle obstacle = new Obstacle(game.getWidth(), game.getHeight());
-        Snake snek = new Snake(game.getWidth(), game.getHeight(), game.isNoBorder(), obstacle);
-        Coin coin = new Coin(game.getWidth(), game.getHeight(), snek, obstacle);
+    public void handleChallenge() {
+        launchSnake(Level.challengeLevels());
+    }
 
+    private void launchSnake(List<Level> levels) {
+        viewManager.initGameStage();
+        Stage gameStage = viewManager.getGameStage();
+        // Keep random power-ups out of fixed challenge maps.
+        Game game = new Game(X_VALUE, Y_VALUE, levels.isEmpty() && POWER_UP, DIFFICULTY);
         GameView gameView = new GameView(game);
-        GameController controller = new GameController(snek, coin, game, gameView, obstacle, gameStage);
+        gameView.makeScene();
 
         StackPane gamePane = new StackPane();
-        gameScene = new Scene(gamePane, game.getWidth() * game.getMultiplier(), game.getHeight() * game.getMultiplier());
-
-        gameScene.setOnKeyPressed(controller::handle);
-
-        gameView.makeScene(gameScene, snek, coin);
         gameView.attachTo(gamePane);
+
+        Scene scene;
+        if (levels.isEmpty()) {
+            scene = new Scene(gamePane, game.getWidth() * game.getMultiplier(),
+                    game.getHeight() * game.getMultiplier());
+        } else {
+            BorderPane challengePane = new BorderPane(gamePane);
+            gameView.attachChallengeHud(challengePane);
+            scene = new Scene(challengePane);
+        }
+
+        GameController controller = new GameController(game, gameView, gameStage, levels);
+        scene.setOnKeyPressed(controller::handle);
+        gameStage.setScene(scene);
+        viewManager.getPrimaryStage().close();
+        gameStage.show();
     }
 
     public ViewManager getViewManager() {

@@ -2,13 +2,15 @@ package com.comp2042.view;
 
 import com.comp2042.model.Coin;
 import com.comp2042.model.Game;
+import com.comp2042.model.Level;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Scene;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -39,6 +41,12 @@ public class GameView {
     private Label gameOverLabel;
     private Label gameWonLabel;
     private Label scoreLabel;
+    private Label levelLabel;
+    private Label progressLabel;
+    private Label controlsLabel;
+    private VBox challengeHud;
+    private Level level;
+    private boolean finalLevel;
     private boolean gameOverVis = false;
     private boolean gameWonVis = false;
 
@@ -54,13 +62,11 @@ public class GameView {
         clearTurns();
     }
 
-    public void makeScene(Scene scene, Snake snek, Coin coin) {
-        Scene gameScene = scene;
-        gridCanvas = new Canvas(gameScene.getWidth(), gameScene.getHeight());
-        initX = scene.getWidth();
-        initY = scene.getHeight();
+    public void makeScene() {
+        initX = game.getWidth() * game.getMultiplier();
+        initY = game.getHeight() * game.getMultiplier();
+        gridCanvas = new Canvas(initX, initY);
         gc = gridCanvas.getGraphicsContext2D();
-        drawGrid(coin, snek, gc);
 
         gameOverLabel = new Label("GAME OVER");
         gameOverLabel.setId("gameOverLabel");
@@ -89,11 +95,39 @@ public class GameView {
         StackPane.setAlignment(scoreLabel, Pos.BOTTOM_CENTER);
     }
 
+    /** Adds the challenge title, progress, and controls above the game board. */
+    public void attachChallengeHud(BorderPane pane) {
+        levelLabel = new Label();
+        progressLabel = new Label();
+        controlsLabel = new Label();
+        levelLabel.setId("challengeTitle");
+        challengeHud = new VBox(4, levelLabel, progressLabel, controlsLabel);
+        challengeHud.getStyleClass().add("challengeHud");
+        challengeHud.getStylesheets().add("resources/views/styling.css");
+        challengeHud.setAlignment(Pos.CENTER);
+        challengeHud.setPadding(new Insets(12));
+        pane.setTop(challengeHud);
+    }
+
+    /** Updates the title and messages when a challenge round starts. */
+    public void showLevel(Level level, int number, int total) {
+        this.level = level;
+        finalLevel = number == total;
+        levelLabel.setText("Level " + number + " / " + total + "  |  " + level.getName());
+        gameWonLabel.setText(finalLevel ? "CHALLENGE COMPLETE" : "LEVEL CLEAR");
+    }
+
     public void scaleToFullscreen(boolean fullScreen, Stage primaryStage, Obstacle obstacle, Snake snek, Coin coin) {
         primaryStage.setFullScreen(fullScreen);
 
-        double xScaling = Screen.getPrimary().getVisualBounds().getHeight() / initY;
-        double yScaling = Screen.getPrimary().getVisualBounds().getWidth() / initX;
+        double availableHeight = Screen.getPrimary().getVisualBounds().getHeight();
+        double availableWidth = Screen.getPrimary().getVisualBounds().getWidth();
+        if (challengeHud != null) {
+            availableHeight -= challengeHud.getHeight() + 40;
+            availableWidth -= 40;
+        }
+        double xScaling = availableHeight / initY;
+        double yScaling = availableWidth / initX;
 
         if (fullScreen && !fullsize) {
             if (xScaling < yScaling) {
@@ -114,7 +148,7 @@ public class GameView {
         gameOverLabel.setFont(new Font("Arial", 25 * fullScale));
         gameWonLabel.setFont(new Font("Arial", 25 * fullScale));
         gameOverLabel.setStyle(fullScreen ? "-fx-font-size: 50;" : "");
-        gameWonLabel.setStyle(fullScreen ? "-fx-font-size: 50;" : "");
+        gameWonLabel.setStyle(fullScreen && level == null ? "-fx-font-size: 50;" : "");
         scoreLabel.setStyle(fullScreen ? "-fx-font-size: 35;" : "");
         drawGrid(coin, snek, obstacle);
     }
@@ -133,25 +167,10 @@ public class GameView {
 
         drawHead(snek);
 
-        gc.setFill(Color.BLACK);
         for (Point point : obstacle.getObstacles()) {
+            gc.setFill(level != null && level.isGateCell(point) ? Color.web("#a14b00") : Color.BLACK);
             gc.fillRect(point.x * game.getMultiplier() * fullScale, point.y * game.getMultiplier() * fullScale, game.getMultiplier() * fullScale, game.getMultiplier() * fullScale);
         }
-    }
-
-    private void drawGrid(Coin coin, Snake snek, GraphicsContext gc) {
-        gc.setFill(Color.web("feffe4"));
-        gc.fillRect(0, 0, gridCanvas.getWidth(), gridCanvas.getHeight());
-
-        gc.drawImage(coinImage(coin), (coin.getPos().x * game.getMultiplier()) * fullScale, (coin.getPos().y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale - 3 * fullScale, game.getMultiplier() * fullScale - 3 * fullScale);
-
-        int bodyIndex = 0;
-        for (Point point : snek.getBody()) {
-            drawBody(snek, point, bodyIndex);
-            bodyIndex++;
-        }
-
-        drawHead(snek);
     }
 
     private Image coinImage(Coin coin) {
@@ -249,6 +268,23 @@ public class GameView {
 
     public void updateScoreLabel() {
         scoreLabel.setText("Score: " + game.getScorePoints());
+        if (level == null) {
+            return;
+        }
+
+        int collected = game.getCoinsCollected();
+        String progress = "Coins: " + collected + " / " + level.getCoinTarget();
+        if (level.hasGate()) {
+            progress += collected >= level.getGateTarget()
+                    ? "  |  Shortcut open"
+                    : "  |  Shortcut opens at " + level.getGateTarget();
+        }
+        progressLabel.setText(progress);
+        if (game.gameWon() && !finalLevel) {
+            controlsLabel.setText("Enter: next level   |   Tab: retry   |   Esc: menu");
+        } else {
+            controlsLabel.setText("Arrows: move   |   P: pause   |   Tab: retry   |   Esc: menu");
+        }
     }
 
 }
