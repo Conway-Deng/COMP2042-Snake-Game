@@ -55,6 +55,40 @@ class LevelTest {
         assertTrue(obstacles.contains(secondGateCell));
     }
 
+    /** The same three left moves hit a closed gate and cross the open gate. */
+    @Test
+    void thirdPickupOpensAPassageTheSnakeCanActuallyUse() {
+        Level shortcut = Level.challengeLevels().get(1);
+        Obstacle walls = new Obstacle(20, 20);
+        shortcut.placeWalls(walls);
+        shortcut.openGateIfReady(walls, 2);
+        Snake before = approachGate(walls);
+        assertTrue(before.getDead());
+        assertEquals(new Point(8, 10), before.getHead());
+
+        shortcut.openGateIfReady(walls, 3);
+        Snake after = approachGate(walls);
+        assertFalse(after.getDead());
+        assertEquals(new Point(7, 10), after.getHead());
+    }
+
+    /**
+     * Walks three cells left from spawn towards the gate, updating the tail after each live move.
+     * @param walls current layout of the shortcut map
+     * @return snake after attempting to enter the gate cell
+     */
+    private Snake approachGate(Obstacle walls) {
+        Snake snake = new Snake(20, 20, false, walls);
+        Coin coin = new Coin(20, 20, snake, walls);
+        for (int step = 0; step < 3; step++) {
+            snake.move('L');
+            if (!snake.getDead() && snake.ateCoin(coin)) {
+                coin = new Coin(20, 20, snake, walls);
+            }
+        }
+        return snake;
+    }
+
     /** Checks spawn safety and static connectivity before any shortcut opens. */
     @Test
     void bothMapsKeepTheSpawnClearAndCoinsReachableWithTheGateClosed() {

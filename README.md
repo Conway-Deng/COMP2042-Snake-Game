@@ -23,7 +23,7 @@
 | Coin sound | Set Volume in the menu before starting. Each successful pickup plays the supplied clip at the chosen level. Zero mutes it. |
 | Restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |
 
-The six test classes contain 12 JUnit tests. They cover score reset, turn rules, borders, board capacity, coin selection and challenge rules. GitHub Actions runs Maven tests on pull requests into `master`.
+The six test classes contain 16 JUnit tests. They cover score reset, turn rules, borders, board capacity, coin selection and challenge rules. GitHub Actions runs Maven tests on pull requests into `master`.
 
 ## Implemented but Not Working Properly
 
@@ -44,10 +44,10 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `view/GameAudio.java` | Loads the existing WAV on first use and plays it at the selected volume. |
 | `controller/GameControllerTest.java` | Checks rejection of reverse directions and acceptance of a legal turn. |
 | `model/GameTest.java` | Checks adding points and resetting them. |
-| `model/SnakeTest.java` | Checks crossing the left edge in normal and border-free play. |
+| `model/SnakeTest.java` | Checks border behaviour, growth after a pickup, self-collision and entry into a departing tail cell. |
 | `model/BoardTest.java` | Checks near-full placement and restoration of the win target. |
 | `model/CoinFactoryTest.java` | Checks coin type selection and the restriction on silver coins. |
-| `model/LevelTest.java` | Checks goals, gate opening and retry, and whether all unblocked map cells are connected to the spawn. |
+| `model/LevelTest.java` | Checks goals, gate opening and retry, and whether all unblocked map cells are connected to the spawn, and whether a snake can cross the open gate. |
 
 ## Modified Java Classes
 
