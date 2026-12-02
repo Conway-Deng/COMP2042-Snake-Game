@@ -56,7 +56,7 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `Main.java`, `view/ViewManager.java` | Updated references after moving the classes into packages and documented the entry point and the two windows. The menu is still loaded from FXML. |
 | `controller/MainMenuController.java` | Starts classic or challenge play, shares the volume selection and reopens the existing menu after a game closes. |
 | `controller/GameController.java` | Keeps input private, rejects reversals, delegates coin creation and advances a round one tick at a time. Restart is shared by the two modes so a retry recreates the right walls and target. |
-| `view/GameView.java` | Owns sprites, board drawing, overlays and the challenge status display. The controller asks it to update the display without manipulating its labels. |
+| `view/GameView.java` | Owns sprites, board drawing, overlays and the challenge status display. Each frame reads the body positions once and uses one drawing method for rotated sprites. The controller asks the view to update the display without manipulating its labels. |
 | `model/Snake.java` | Calculates movement and collisions without loading JavaFX images. Position accessors return copies so outside code cannot move the snake by changing a returned point. |
 | `model/Game.java` | Keeps score points separate from the pickup count, accepts a round-specific win target and resets both counters. |
 | `model/Obstacle.java` | Selects valid unoccupied cells for random obstacles and supports placing or removing particular walls for a challenge map. |
