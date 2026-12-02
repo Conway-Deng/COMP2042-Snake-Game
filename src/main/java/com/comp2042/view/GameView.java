@@ -25,6 +25,7 @@ import javafx.stage.Stage;
 
 import java.awt.Point;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Draws the board and shows the score and game status. */
@@ -188,19 +189,22 @@ public class GameView {
         gc.setFill(Color.web("feffe4"));
         gc.fillRect(0, 0, gridCanvas.getWidth(), gridCanvas.getHeight());
 
-        gc.drawImage(coinImage(coin), (coin.getPos().x * game.getMultiplier()) * fullScale, (coin.getPos().y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale - 3 * fullScale, game.getMultiplier() * fullScale - 3 * fullScale);
+        double cellSize = game.getMultiplier() * fullScale;
+        Point coinPosition = coin.getPos();
+        gc.drawImage(coinImage(coin), coinPosition.x * cellSize, coinPosition.y * cellSize,
+                cellSize - 3 * fullScale, cellSize - 3 * fullScale);
 
-        int bodyIndex = 0;
-        for (Point point : snek.getBody()) {
-            drawBody(snek, point, bodyIndex);
-            bodyIndex++;
+        List<Point> body = snek.getBody();
+        Point tail = body.get(0);
+        turnArray[tail.x][tail.y] = 0;
+        for (int index = 0; index < body.size(); index++) {
+            drawBody(snek, body, index);
         }
-
-        drawHead(snek);
+        drawSprite(snakeHead, snek.getHead(), snek.getSnakeDir());
 
         for (Point point : obstacle.getObstacles()) {
             gc.setFill(level != null && level.isGateCell(point) ? Color.web("#a14b00") : Color.BLACK);
-            gc.fillRect(point.x * game.getMultiplier() * fullScale, point.y * game.getMultiplier() * fullScale, game.getMultiplier() * fullScale, game.getMultiplier() * fullScale);
+            gc.fillRect(point.x * cellSize, point.y * cellSize, cellSize, cellSize);
         }
     }
 
@@ -218,62 +222,55 @@ public class GameView {
     }
 
     /**
-     * Draws the head sprite at the current position and heading.
-     * @param snek the snake whose head to draw
+     * Draws one rotated sprite on the board at the current scale.
+     * @param sprite image to rotate
+     * @param cell board position
+     * @param angle rotation in degrees
      */
-    private void drawHead(Snake snek) {
-        snakeHead.setRotate(snek.getSnakeDir());
+    private void drawSprite(ImageView sprite, Point cell, int angle) {
+        sprite.setRotate(angle);
         SnapshotParameters params = new SnapshotParameters();
         params.setFill(Color.TRANSPARENT);
-        Image rotatedImage = snakeHead.snapshot(params, null);
-        gc.drawImage(rotatedImage, (snek.getHead().x * game.getMultiplier()) * fullScale, (snek.getHead().y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale, game.getMultiplier() * fullScale);
+        Image rotatedImage = sprite.snapshot(params, null);
+        double cellSize = game.getMultiplier() * fullScale;
+        gc.drawImage(rotatedImage, cell.x * cellSize, cell.y * cellSize, cellSize, cellSize);
     }
 
     /**
-     * Chooses a tail, straight or corner sprite for one body segment.
-     * @param snek the snake that owns the segment
-     * @param point the segment's board position
-     * @param index the segment's index from the tail
+     * Selects the tail, bend or straight sprite for a segment of this frame.
+     * @param snek snake supplying the segment orientation
+     * @param body ordered positions read once for this frame
+     * @param index segment index counted from the tail
      */
-    private void drawBody(Snake snek, Point point, int index) {
-        Image rotatedImage;
-        if (snek.getBody().size() <= 1) {
-            snakeTail.setRotate(snek.getSnakeDir());
-            SnapshotParameters params = new SnapshotParameters();
-            params.setFill(Color.TRANSPARENT);
-            rotatedImage = snakeTail.snapshot(params, null);
-        } else if (index == 0) {
-            int rotateTail;
-            if (snek.getBody().get(1).getX() == snek.getBody().get(0).getX() && snek.getBody().get(1).getY() == snek.getBody().get(0).getY() - 1) {
-                rotateTail = 0;
-            } else if (snek.getBody().get(1).getX() == snek.getBody().get(0).getX() && snek.getBody().get(1).getY() == snek.getBody().get(0).getY() + 1) {
-                rotateTail = 180;
-            } else if (snek.getBody().get(1).getX() == snek.getBody().get(0).getX() - 1 && snek.getBody().get(1).getY() == snek.getBody().get(0).getY()) {
-                rotateTail = 270;
-            } else {
-                rotateTail = 90;
-            }
-            snakeTail.setRotate(rotateTail);
-            SnapshotParameters params = new SnapshotParameters();
-            params.setFill(Color.TRANSPARENT);
-            rotatedImage = snakeTail.snapshot(params, null);
-        } else if (index > 0 && (turnArray[(int) snek.getBody().get(index).getX()][(int) snek.getBody().get(index).getY()] != 0)) {
-            snakeTurn.setRotate(90 * turnArray[(int) snek.getBody().get(index).getX()][(int) snek.getBody().get(index).getY()]);
-            SnapshotParameters params = new SnapshotParameters();
-            params.setFill(Color.TRANSPARENT);
-            rotatedImage = snakeTurn.snapshot(params, null);
+    private void drawBody(Snake snek, List<Point> body, int index) {
+        Point cell = body.get(index);
+        if (index == 0) {
+            int angle = body.size() == 1 ? snek.getSnakeDir() : tailAngle(cell, body.get(1));
+            drawSprite(snakeTail, cell, angle);
+        } else if (turnArray[cell.x][cell.y] != 0) {
+            drawSprite(snakeTurn, cell, 90 * turnArray[cell.x][cell.y]);
         } else {
-            snakeBody.setRotate(snek.getBodyDir(index));
-            SnapshotParameters params = new SnapshotParameters();
-            params.setFill(Color.TRANSPARENT);
-            rotatedImage = snakeBody.snapshot(params, null);
+            drawSprite(snakeBody, cell, snek.getBodyDir(index));
         }
+    }
 
-        if (turnArray[(int) snek.getBody().get(0).getX()][(int) snek.getBody().get(0).getY()] != 0) {
-            turnArray[(int) snek.getBody().get(0).getX()][(int) snek.getBody().get(0).getY()] = 0;
+    /**
+     * Reads the tail sprite orientation from the next body cell.
+     * @param tail last cell of the snake
+     * @param next body cell towards the head
+     * @return rotation in degrees
+     */
+    private int tailAngle(Point tail, Point next) {
+        if (next.x == tail.x && next.y == tail.y - 1) {
+            return 0;
         }
-
-        gc.drawImage(rotatedImage, (point.x * game.getMultiplier()) * fullScale, (point.y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale, game.getMultiplier() * fullScale);
+        if (next.x == tail.x && next.y == tail.y + 1) {
+            return 180;
+        }
+        if (next.x == tail.x - 1 && next.y == tail.y) {
+            return 270;
+        }
+        return 90;
     }
 
     /** Forgets the old corner positions when starting or restarting a round. */
