@@ -47,8 +47,31 @@ public class Coin {
      * @return the points to add to the displayed score
      */
     public int getPoints() {
-        int points = 5;
-        return points;
+        return 5;
+    }
+
+    /**
+     * Gives the speed change until the next pickup.
+     * @return amount added to the base movement rate
+     */
+    public double getSpeedBonus() {
+        return 0;
+    }
+
+    /**
+     * Specifies whether this pickup lets the snake cross a board edge.
+     * @return true for the temporary border-crossing effect
+     */
+    public boolean allowsBorderCrossing() {
+        return false;
+    }
+
+    /**
+     * Specifies whether collecting this coin places new obstacles.
+     * @return true for a coin that adds walls
+     */
+    public boolean addsObstacles() {
+        return false;
     }
 
     /**

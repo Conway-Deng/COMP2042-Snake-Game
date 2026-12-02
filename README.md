@@ -23,7 +23,7 @@
 | Coin sound | Set Volume in the menu before starting. Each successful pickup plays the supplied clip at the chosen level. Zero mutes it. |
 | Restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |
 
-The six test classes contain 16 JUnit tests. They cover score reset, turn rules, borders, board capacity, coin selection and challenge rules. GitHub Actions runs Maven tests on pull requests into `master`.
+The six test classes contain 19 JUnit tests. They cover score reset, turn rules, borders, board capacity, coin selection and challenge rules. GitHub Actions runs Maven tests on pull requests into `master`.
 
 ## Implemented but Not Working Properly
 
@@ -46,7 +46,7 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `model/GameTest.java` | Checks adding points and resetting them. |
 | `model/SnakeTest.java` | Checks border behaviour, growth after a pickup, self-collision and entry into a departing tail cell. |
 | `model/BoardTest.java` | Checks near-full placement and restoration of the win target. |
-| `model/CoinFactoryTest.java` | Checks coin type selection and the restriction on silver coins. |
+| `model/CoinFactoryTest.java` | Checks selection, points, movement bonuses and silver obstacle requests. |
 | `model/LevelTest.java` | Checks goals, gate opening and retry, and whether all unblocked map cells are connected to the spawn, and whether a snake can cross the open gate. |
 
 ## Modified Java Classes
@@ -61,7 +61,7 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `model/Game.java` | Keeps score points separate from the pickup count, accepts a round-specific win target and resets both counters. |
 | `model/Obstacle.java` | Selects valid unoccupied cells for random obstacles and supports placing or removing particular walls for a challenge map. |
 | `model/Coin.java` | Chooses from available cells and provides a sprite path for the view. This avoids repeated random guesses on a crowded board. |
-| `model/BlueCoin.java`, `model/GoldCoin.java`, `model/RainbowCoin.java`, `model/SilverCoin.java` | Each identifies its own sprite without loading it. The existing rewards and special effects remain part of classic play. |
+| `model/BlueCoin.java`, `model/GoldCoin.java`, `model/RainbowCoin.java`, `model/SilverCoin.java` | Each identifies its sprite and overrides the reward that makes it special. The controller reads the reward from the coin, applies it and clears temporary bonuses on the next pickup. |
 
 `src/main/resources/resources/views/MainMenu.fxml` and `styling.css` provide the new menu controls. `pom.xml` defines testing, packaging and documentation. The workflow lives under `.github/workflows/`.
 
