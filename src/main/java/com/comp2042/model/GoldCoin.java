@@ -27,8 +27,8 @@ public class GoldCoin extends Coin {
      * Provides the score reward for collecting a gold coin.
      * @return 15 points
      */
+    @Override
     public int getPoints() {
-        int points = 15;
-        return points;
+        return 15;
     }
 }

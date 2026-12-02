@@ -15,21 +15,12 @@ public class RainbowCoin extends Coin {
     }
 
     /**
-     * Provides the score reward for collecting a rainbow coin.
-     * @return 5 points
-     */
-    public int getPoints() {
-        int points = 5;
-        return points;
-    }
-
-    /**
      * Provides the temporary movement boost.
      * @return the amount added to the base movement rate
      */
+    @Override
     public double getSpeedBonus() {
-        double speedBonus = 5;
-        return speedBonus;
+        return 5;
     }
 
     /**

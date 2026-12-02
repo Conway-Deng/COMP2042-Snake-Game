@@ -1,6 +1,5 @@
 package com.comp2042.controller;
 
-import com.comp2042.model.BlueCoin;
 import com.comp2042.model.Coin;
 import com.comp2042.model.CoinFactory;
 import com.comp2042.model.Game;
@@ -8,8 +7,6 @@ import com.comp2042.model.Level;
 import com.comp2042.view.GameView;
 import com.comp2042.view.GameAudio;
 import com.comp2042.model.Obstacle;
-import com.comp2042.model.RainbowCoin;
-import com.comp2042.model.SilverCoin;
 import com.comp2042.model.Snake;
 
 import javafx.animation.Animation;
@@ -78,7 +75,7 @@ public class GameController {
         }
         if (!snek.getDead() && snek.ateCoin(coin)) {
             audio.playCoin();
-            powerCoin();
+            applyCoinReward();
             game.incScore();
             if (!levels.isEmpty()) {
                 levels.get(levelIndex).openGateIfReady(obstacle, game.getCoinsCollected());
@@ -185,18 +182,14 @@ public class GameController {
     /**
      * Clears temporary movement effects, applies the collected coin's effect and awards its points.
      */
-    private void powerCoin() {
-        animation.setRate(game.getSpeed());
-        snek.ignoreBorders(false);
-        if (coin.getClass().equals(RainbowCoin.class)) {
-            RainbowCoin tempCoin = (RainbowCoin) coin;
-            animation.setRate(game.getSpeed() + tempCoin.getSpeedBonus());
-        } else if (coin.getClass().equals(SilverCoin.class)){
-            Random rnd = new Random();
-            obstacle.newObstacles(snek, coin, rnd.nextInt(game.getWidth() * game.getHeight()/ 20) +3);
-            game.decMaxScore(obstacle.size());
-        } else if (coin.getClass().equals(BlueCoin.class)) {
-            snek.ignoreBorders(true);
+    private void applyCoinReward() {
+        animation.setRate(game.getSpeed() + coin.getSpeedBonus());
+        snek.ignoreBorders(coin.allowsBorderCrossing());
+        if (coin.addsObstacles()) {
+            int previousCount = obstacle.size();
+            int range = Math.max(1, game.getWidth() * game.getHeight() / 20);
+            obstacle.newObstacles(snek, coin, 3 + new Random().nextInt(range));
+            game.decMaxScore(obstacle.size() - previousCount);
         }
         game.addPoints(coin.getPoints());
     }

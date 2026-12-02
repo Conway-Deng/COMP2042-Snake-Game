@@ -15,20 +15,20 @@ public class SilverCoin extends Coin {
     }
 
     /**
+     * Requests new walls when a silver coin is collected.
+     * @return true for a silver coin
+     */
+    @Override
+    public boolean addsObstacles() {
+        return true;
+    }
+
+    /**
      * Identifies the silver coin sprite.
      * @return the sprite path relative to the classpath
      */
     @Override
     public String getImagePath() {
         return "resources/views/res/silvercoin.png";
-    }
-
-    /**
-     * Provides the score reward for collecting a silver coin.
-     * @return 5 points
-     */
-    public int getPoints() {
-        int points = 5;
-        return points;
     }
 }

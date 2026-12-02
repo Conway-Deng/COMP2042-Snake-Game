@@ -15,12 +15,12 @@ public class BlueCoin extends Coin {
     }
 
     /**
-     * Provides the score reward for collecting a blue coin.
-     * @return 5 points
+     * Enables wrapping until the next pickup.
+     * @return true for a blue coin
      */
-    public int getPoints() {
-        int points = 5;
-        return points;
+    @Override
+    public boolean allowsBorderCrossing() {
+        return true;
     }
 
     /**
