@@ -11,6 +11,7 @@ import javafx.geometry.Pos;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.HBox;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -46,11 +47,9 @@ public class GameView {
     private Label levelLabel;
     private Label progressLabel;
     private Label controlsLabel;
-    private VBox challengeHud;
+    private VBox statusPanel;
     private Level level;
     private boolean finalLevel;
-    private boolean gameOverVis = false;
-    private boolean gameWonVis = false;
 
     private Game game;
     private double initX;
@@ -98,28 +97,33 @@ public class GameView {
      * @param pane the layout container in the game scene
      */
     public void attachTo(StackPane pane) {
-        pane.getChildren().addAll(gridCanvas, gameOverLabel, gameWonLabel, scoreLabel);
+        pane.getChildren().addAll(gridCanvas, gameOverLabel, gameWonLabel);
         pane.setPadding(new Insets(20));
         StackPane.setAlignment(gameOverLabel, Pos.TOP_CENTER);
         StackPane.setAlignment(gameWonLabel, Pos.TOP_CENTER);
-        StackPane.setAlignment(scoreLabel, Pos.BOTTOM_CENTER);
     }
 
     /**
-     * Places the level, progress and control labels above a challenge board.
-     * @param pane root layout of the challenge window
+     * Places scores and controls above the board, with space for challenge progress.
+     * @param pane root layout of the game window
      */
-    public void attachChallengeHud(BorderPane pane) {
+    public void attachStatusPanel(BorderPane pane) {
         levelLabel = new Label();
         progressLabel = new Label();
         controlsLabel = new Label();
         levelLabel.setId("challengeTitle");
-        challengeHud = new VBox(4, levelLabel, progressLabel, controlsLabel);
-        challengeHud.getStyleClass().add("challengeHud");
-        challengeHud.getStylesheets().add("resources/views/styling.css");
-        challengeHud.setAlignment(Pos.CENTER);
-        challengeHud.setPadding(new Insets(12));
-        pane.setTop(challengeHud);
+        levelLabel.setManaged(false);
+        levelLabel.setVisible(false);
+        progressLabel.setManaged(false);
+        progressLabel.setVisible(false);
+        HBox scores = new HBox(16, scoreLabel, progressLabel);
+        scores.setAlignment(Pos.CENTER);
+        statusPanel = new VBox(4, levelLabel, scores, controlsLabel);
+        statusPanel.getStyleClass().add("statusPanel");
+        statusPanel.getStylesheets().add("resources/views/styling.css");
+        statusPanel.setAlignment(Pos.CENTER);
+        statusPanel.setPadding(new Insets(12));
+        pane.setTop(statusPanel);
     }
 
     /**
@@ -130,6 +134,10 @@ public class GameView {
      */
     public void showLevel(Level level, int number, int total) {
         this.level = level;
+        levelLabel.setManaged(true);
+        levelLabel.setVisible(true);
+        progressLabel.setManaged(true);
+        progressLabel.setVisible(true);
         finalLevel = number == total;
         levelLabel.setText("Level " + number + " / " + total + "  |  " + level.getName());
         gameWonLabel.setText(finalLevel ? "CHALLENGE COMPLETE" : "LEVEL CLEAR");
@@ -148,8 +156,8 @@ public class GameView {
 
         double availableHeight = Screen.getPrimary().getVisualBounds().getHeight();
         double availableWidth = Screen.getPrimary().getVisualBounds().getWidth();
-        if (challengeHud != null) {
-            availableHeight -= challengeHud.getHeight() + 40;
+        if (statusPanel != null) {
+            availableHeight -= statusPanel.getHeight() + 40;
             availableWidth -= 40;
         }
         double xScaling = availableHeight / initY;
@@ -175,7 +183,6 @@ public class GameView {
         gameWonLabel.setFont(new Font("Arial", 25 * fullScale));
         gameOverLabel.setStyle(fullScreen ? "-fx-font-size: 50;" : "");
         gameWonLabel.setStyle(fullScreen && level == null ? "-fx-font-size: 50;" : "");
-        scoreLabel.setStyle(fullScreen ? "-fx-font-size: 35;" : "");
         drawGrid(coin, snek, obstacle);
     }
 
@@ -305,24 +312,35 @@ public class GameView {
      * @param snek the snake whose survival state to check
      */
     public void gameOver(Snake snek) {
-        if (snek.getDead() && !gameOverVis) {
-            gameOverVis = true;
-            gameOverLabel.setVisible(true);
-        } else if (!snek.getDead() && gameOverVis) {
-            gameOverLabel.setVisible(false);
-            gameOverVis = false;
+        gameOverLabel.setVisible(snek.getDead());
+        if (snek.getDead()) {
+            controlsLabel.setText("Tab: retry   |   Esc: menu");
         }
     }
 
-    /** Shows or hides the victory message using the current game state. */
+    /** Shows the available next action when the round has been won. */
     public void gameWon() {
-        if (game.gameWon() && !gameWonVis) {
-            gameWonVis = true;
-            gameWonLabel.setVisible(true);
-        } else if (!game.gameWon() && gameWonVis) {
-            gameWonVis = false;
-            gameWonLabel.setVisible(false);
+        gameWonLabel.setVisible(game.gameWon());
+        if (game.gameWon()) {
+            controlsLabel.setText(level != null && !finalLevel
+                    ? "Enter: next level   |   Tab: retry   |   Esc: menu"
+                    : "Tab: retry   |   Esc: menu");
         }
+    }
+
+    /** Tells the player how to move from the starting position. */
+    public void showReady() {
+        controlsLabel.setText("Press Left, Up or Down to start");
+    }
+
+    /** Displays the available controls while the snake is moving. */
+    public void showPlaying() {
+        controlsLabel.setText("Arrows: steer   |   P: pause   |   Tab: retry   |   Esc: menu");
+    }
+
+    /** Makes the paused state visible and tells the player how to resume. */
+    public void showPaused() {
+        controlsLabel.setText("Paused  |  Press a valid arrow to resume");
     }
 
     /** Refreshes points and, in challenge mode, progress and shortcut information. */
@@ -340,11 +358,5 @@ public class GameView {
                     : "  |  Shortcut opens at " + level.getGateTarget();
         }
         progressLabel.setText(progress);
-        if (game.gameWon() && !finalLevel) {
-            controlsLabel.setText("Enter: next level   |   Tab: retry   |   Esc: menu");
-        } else {
-            controlsLabel.setText("Arrows: move   |   P: pause   |   Tab: retry   |   Esc: menu");
-        }
     }
-
 }

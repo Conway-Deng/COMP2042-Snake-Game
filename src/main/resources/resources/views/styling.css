@@ -65,16 +65,16 @@
     -fx-font-size: 20;
 }
 
-.challengeHud {
+.statusPanel {
     -fx-background-color: #eef1e0;
 }
 
-.challengeHud .label {
+.statusPanel .label {
     -fx-font-size: 13;
     -fx-text-fill: #263527;
 }
 
-.challengeHud #challengeTitle {
+.statusPanel #challengeTitle {
     -fx-font-size: 19;
 }
 
