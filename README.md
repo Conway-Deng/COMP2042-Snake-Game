@@ -23,7 +23,7 @@
 | Coin sound | Set Volume in the menu before starting. Each successful pickup plays the supplied clip at the chosen level. Zero mutes it. |
 | Restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |
 
-The seven test classes contain 27 JUnit tests. They cover score reset, turn rules, borders, tail rotation, board capacity, coin selection and challenge rules. GitHub Actions runs Maven tests on pull requests into `master`.
+The seven test classes contain 27 JUnit tests. They cover score reset, turn rules, borders, tail rotation, board capacity, coin selection and challenge rules. The pull request workflow uses the wrapper on Windows and Ubuntu to compile the project, run the tests and generate Javadoc.
 
 ## Implemented but Not Working Properly
 
@@ -74,3 +74,4 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 - Walls could occupy an invalid cell or make random placement retry indefinitely on a crowded board. Scanning valid cells bounds the work. A 4 × 4 regression test requests more obstacles than can fit.
 - When the longer snake crossed a border after a blue pickup, the tail could point right while moving up, down or left. The view now recognises neighbouring body cells on opposite edges when rotating the tail.
 - Holding the current arrow used to consume the turn for that tick. The controller now reserves it for a direction change. An opposite arrow is ignored while waiting to start or resume.
+- A Windows-generated source ZIP gave the Unix wrapper Windows line endings. The shell rejected the script before Maven started. Git now exports the Unix script and wrapper properties with LF and the Windows command file with CRLF.
