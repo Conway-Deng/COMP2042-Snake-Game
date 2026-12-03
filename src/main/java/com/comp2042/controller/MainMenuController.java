@@ -55,15 +55,9 @@ public class MainMenuController {
         StackPane gamePane = new StackPane();
         gameView.attachTo(gamePane);
 
-        Scene scene;
-        if (levels.isEmpty()) {
-            scene = new Scene(gamePane, game.getWidth() * game.getMultiplier(),
-                    game.getHeight() * game.getMultiplier());
-        } else {
-            BorderPane challengePane = new BorderPane(gamePane);
-            gameView.attachChallengeHud(challengePane);
-            scene = new Scene(challengePane);
-        }
+        BorderPane layout = new BorderPane(gamePane);
+        gameView.attachStatusPanel(layout);
+        Scene scene = new Scene(layout);
 
         audio.setVolume(volumeSlider.getValue() / 100.0);
         GameController controller = new GameController(game, gameView, gameStage, levels, audio);

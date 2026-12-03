@@ -16,10 +16,10 @@
 
 | What to try | What happens |
 |---|---|
-| Start | Classic Snake on a 20 × 20 board. An arrow starts movement. Collect coins for points and avoid walls, obstacles and your body. Gold gives extra points, rainbow increases speed temporarily, blue permits a temporary border crossing, and silver creates obstacles. |
+| Start | Classic Snake on a 20 × 20 board. Left, Up or Down starts movement from the initial position. Collect coins for points and avoid walls, obstacles and your body. Gold gives extra points, rainbow increases speed temporarily, blue permits a temporary border crossing, and silver creates obstacles. |
 | Challenge → Corridors | Navigate between two rows of walls and collect five coins. Press Enter after winning to start the second map. |
 | Challenge → Shortcut | A divider changes the route. Its two marked cells open after the third pickup. Seven pickups finish the challenge. The counter tracks coins separately from score points. |
-| Controls | Arrow keys steer and reject a direct reversal. P pauses, an arrow resumes, Tab retries the current round and Esc returns to the menu. Plus and minus switch display size. |
+| Controls | Arrow keys steer and reject a direct reversal. P shows a pause message, a valid arrow resumes, Tab retries the current round and Esc returns to the menu. Plus and minus switch display size. |
 | Coin sound | Set Volume in the menu before starting. Each successful pickup plays the supplied clip at the chosen level. Zero mutes it. |
 | Restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |
 
@@ -57,7 +57,7 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `Main.java`, `view/ViewManager.java` | Updated references after moving the classes into packages and documented the entry point and the two windows. The menu is still loaded from FXML. |
 | `controller/MainMenuController.java` | Starts classic or challenge play, shares the volume selection and reopens the existing menu after a game closes. |
 | `controller/GameController.java` | Keeps input private, rejects reversals, delegates coin creation and advances a round one tick at a time. Restart is shared by the two modes so a retry recreates the right walls and target. |
-| `view/GameView.java` | Owns sprites, board drawing, overlays and the challenge status display. Each frame reads the body positions once and uses one drawing method for rotated sprites. The controller asks the view to update the display without manipulating its labels. |
+| `view/GameView.java` | Owns sprites, board drawing, overlays and the challenge status display. Each frame reads the body positions once and uses one drawing method for rotated sprites. Score and controls sit above the board so they cannot cover a playable cell. |
 | `model/Snake.java` | Calculates movement and collisions without loading JavaFX images. Position accessors return copies so outside code cannot move the snake by changing a returned point. |
 | `model/Game.java` | Keeps score points separate from the pickup count, accepts a round-specific win target and resets both counters. |
 | `model/Obstacle.java` | Selects valid unoccupied cells for random obstacles and supports placing or removing particular walls for a challenge map. |
@@ -73,3 +73,4 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 - Random coin selection made a duplicated condition easy to miss during play. Factory tests use known rolls to check gold and rainbow independently.
 - Walls could occupy an invalid cell or make random placement retry indefinitely on a crowded board. Scanning valid cells bounds the work. A 4 × 4 regression test requests more obstacles than can fit.
 - When the longer snake crossed a border after a blue pickup, the tail could point right while moving up, down or left. The view now recognises neighbouring body cells on opposite edges when rotating the tail.
+- Holding the current arrow used to consume the turn for that tick. The controller now reserves it for a direction change. An opposite arrow is ignored while waiting to start or resume.

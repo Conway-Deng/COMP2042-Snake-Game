@@ -99,17 +99,27 @@ public class GameController {
      * @param event key press in the game scene
      */
     public void handle(KeyEvent event) {
-        if (event.getCode().isArrowKey() && !snek.getDead() && !game.gameWon()) animation.play();
-
-        if (isValidTurn(key, event.getCode()) && !keyPressed && !snek.getDead() && !game.gameWon()) {
-            KeyCode lastKey = key;
-            key = event.getCode();
-            keyPressed = true;
-            gameView.turnDir(snek, lastKey, key);
+        KeyCode requested = event.getCode();
+        if (requested.isArrowKey()) {
+            if (snek.getDead() || game.gameWon() || !isValidTurn(key, requested)) {
+                return;
+            }
+            if (requested != key && !keyPressed) {
+                KeyCode previous = key;
+                key = requested;
+                keyPressed = true;
+                gameView.turnDir(snek, previous, key);
+            }
+            if (animation.getStatus() != Animation.Status.RUNNING) {
+                gameView.showPlaying();
+                animation.play();
+            }
+            return;
         }
 
-        if (event.getCode().equals(KeyCode.P)) {
-            animation.stop();
+        if (requested == KeyCode.P && animation.getStatus() == Animation.Status.RUNNING) {
+            animation.pause();
+            gameView.showPaused();
         }
 
         if (event.getCode().equals(KeyCode.TAB)) {
@@ -121,11 +131,11 @@ public class GameController {
             reset();
         }
 
-        if (event.getCode().equals(KeyCode.PLUS)) {
+        if (requested == KeyCode.PLUS || requested == KeyCode.ADD || (requested == KeyCode.EQUALS && event.isShiftDown())) {
             gameView.scaleToFullscreen(true, stage, obstacle, snek, coin);
         }
 
-        if (event.getCode().equals(KeyCode.MINUS)) {
+        if (requested == KeyCode.MINUS || requested == KeyCode.SUBTRACT) {
             gameView.scaleToFullscreen(false, stage, obstacle, snek, coin);
         }
 
@@ -176,6 +186,7 @@ public class GameController {
         gameView.gameOver(snek);
         gameView.updateScoreLabel();
 
+        gameView.showReady();
         gameView.drawGrid(coin, snek, obstacle);
     }
 
