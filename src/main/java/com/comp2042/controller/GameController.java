@@ -17,6 +17,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import java.awt.Point;
 import java.util.List;
 import java.util.Random;
 
@@ -66,12 +67,16 @@ public class GameController {
             animation.stop();
             return;
         }
+        Point previous = snek.getHead();
         switch (key) {
             case LEFT -> snek.move('L');
             case RIGHT -> snek.move('R');
             case UP -> snek.move('U');
             case DOWN -> snek.move('D');
             default -> throw new IllegalStateException("Expected an arrow key");
+        }
+        if (!snek.getDead() && !levels.isEmpty()) {
+            game.recordShortcutMove(levels.get(levelIndex), previous, snek.getHead());
         }
         if (!snek.getDead() && snek.ateCoin(coin)) {
             audio.playCoin();

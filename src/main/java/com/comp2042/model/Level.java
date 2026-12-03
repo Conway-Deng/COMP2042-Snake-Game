@@ -109,6 +109,18 @@ public final class Level {
     }
 
     /**
+     * Supplies the cells to mark on the board after the gate opens.
+     * @return independent copies of the gate cells
+     */
+    public List<Point> getGateCells() {
+        List<Point> cells = new ArrayList<>();
+        for (Point cell : gateCells) {
+            cells.add(new Point(cell));
+        }
+        return cells;
+    }
+
+    /**
      * Reads the shortcut threshold.
      * @return number of coins required to open the gate, or zero for a map without a gate
      */
