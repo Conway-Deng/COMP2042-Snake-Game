@@ -18,12 +18,12 @@
 |---|---|
 | Start | Classic Snake on a 20 × 20 board. Left, Up or Down starts movement from the initial position. Collect coins for points and avoid walls, obstacles and your body. Gold gives extra points, rainbow increases speed temporarily, blue permits a temporary border crossing, and silver creates obstacles. |
 | Challenge → Corridors | Navigate between two rows of walls and collect five coins. Press Enter after winning to start the second map. |
-| Challenge → Shortcut | A divider changes the route. Its two marked cells open after the third pickup. Seven pickups finish the challenge. The counter tracks coins separately from score points. |
+| Challenge → Shortcut | A divider changes the route. Its two marked cells open after the third pickup. The first full crossing of the green gap awards 10 extra points. Going back out on the entry side or crossing again gives no extra points. Seven pickups finish the challenge. The counter tracks coins separately from score points. |
 | Controls | Arrow keys steer and reject a direct reversal. P shows a pause message, a valid arrow resumes, Tab retries the current round and Esc returns to the menu. Plus and minus switch display size. |
 | Coin sound | Set Volume in the menu before starting. Each successful pickup plays the supplied clip at the chosen level. Zero mutes it. |
 | Restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |
 
-The seven test classes contain 23 JUnit tests. They cover score reset, turn rules, borders, tail rotation, board capacity, coin selection and challenge rules. GitHub Actions runs Maven tests on pull requests into `master`.
+The seven test classes contain 27 JUnit tests. They cover score reset, turn rules, borders, tail rotation, board capacity, coin selection and challenge rules. GitHub Actions runs Maven tests on pull requests into `master`.
 
 ## Implemented but Not Working Properly
 
@@ -48,7 +48,7 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `model/SnakeTest.java` | Checks border behaviour, growth after a pickup, self-collision and entry into a departing tail cell. |
 | `model/BoardTest.java` | Checks near-full placement and restoration of the win target. |
 | `model/CoinFactoryTest.java` | Checks selection, points, movement bonuses and silver obstacle requests. |
-| `model/LevelTest.java` | Checks goals, gate opening and retry, and whether all unblocked map cells are connected to the spawn, and whether a snake can cross the open gate. |
+| `model/LevelTest.java` | Checks level targets, map connectivity, gate opening, passage, bonus scoring and retry. |
 
 ## Modified Java Classes
 
@@ -59,7 +59,7 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `controller/GameController.java` | Keeps input private, rejects reversals, delegates coin creation and advances a round one tick at a time. Restart is shared by the two modes so a retry recreates the right walls and target. |
 | `view/GameView.java` | Owns sprites, board drawing, overlays and the challenge status display. Each frame reads the body positions once and uses one drawing method for rotated sprites. Score and controls sit above the board so they cannot cover a playable cell. |
 | `model/Snake.java` | Calculates movement and collisions without loading JavaFX images. Position accessors return copies so outside code cannot move the snake by changing a returned point. |
-| `model/Game.java` | Keeps score points separate from the pickup count, accepts a round-specific win target and resets both counters. |
+| `model/Game.java` | Keeps score points separate from the pickup count, accepts a round-specific win target and tracks whether this round has paid the optional crossing bonus. |
 | `model/Obstacle.java` | Selects valid unoccupied cells for random obstacles and supports placing or removing particular walls for a challenge map. |
 | `model/Coin.java` | Chooses from available cells and provides a sprite path for the view. This avoids repeated random guesses on a crowded board. |
 | `model/BlueCoin.java`, `model/GoldCoin.java`, `model/RainbowCoin.java`, `model/SilverCoin.java` | Each identifies its sprite and overrides the reward that makes it special. The controller reads the reward from the coin, applies it and clears temporary bonuses on the next pickup. |

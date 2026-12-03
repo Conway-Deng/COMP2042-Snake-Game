@@ -46,6 +46,8 @@ public class GameView {
     private Label scoreLabel;
     private Label levelLabel;
     private Label progressLabel;
+    private Label bonusLabel;
+    private List<Point> gateCells = List.of();
     private Label controlsLabel;
     private VBox statusPanel;
     private Level level;
@@ -111,6 +113,9 @@ public class GameView {
         levelLabel = new Label();
         progressLabel = new Label();
         controlsLabel = new Label();
+        bonusLabel = new Label();
+        bonusLabel.setManaged(false);
+        bonusLabel.setVisible(false);
         levelLabel.setId("challengeTitle");
         levelLabel.setManaged(false);
         levelLabel.setVisible(false);
@@ -118,7 +123,7 @@ public class GameView {
         progressLabel.setVisible(false);
         HBox scores = new HBox(16, scoreLabel, progressLabel);
         scores.setAlignment(Pos.CENTER);
-        statusPanel = new VBox(4, levelLabel, scores, controlsLabel);
+        statusPanel = new VBox(4, levelLabel, scores, bonusLabel, controlsLabel);
         statusPanel.getStyleClass().add("statusPanel");
         statusPanel.getStylesheets().add("resources/views/styling.css");
         statusPanel.setAlignment(Pos.CENTER);
@@ -134,6 +139,9 @@ public class GameView {
      */
     public void showLevel(Level level, int number, int total) {
         this.level = level;
+        gateCells = level.getGateCells();
+        bonusLabel.setManaged(level.hasGate());
+        bonusLabel.setVisible(level.hasGate());
         levelLabel.setManaged(true);
         levelLabel.setVisible(true);
         progressLabel.setManaged(true);
@@ -197,6 +205,12 @@ public class GameView {
         gc.fillRect(0, 0, gridCanvas.getWidth(), gridCanvas.getHeight());
 
         double cellSize = game.getMultiplier() * fullScale;
+        if (level != null && level.hasGate() && game.getCoinsCollected() >= level.getGateTarget()) {
+            gc.setFill(Color.web("#b1e6d7"));
+            for (Point cell : gateCells) {
+                gc.fillRect(cell.x * cellSize, cell.y * cellSize, cellSize, cellSize);
+            }
+        }
         Point coinPosition = coin.getPos();
         gc.drawImage(coinImage(coin), coinPosition.x * cellSize, coinPosition.y * cellSize,
                 cellSize - 3 * fullScale, cellSize - 3 * fullScale);
@@ -353,9 +367,13 @@ public class GameView {
         int collected = game.getCoinsCollected();
         String progress = "Coins: " + collected + " / " + level.getCoinTarget();
         if (level.hasGate()) {
-            progress += collected >= level.getGateTarget()
-                    ? "  |  Shortcut open"
-                    : "  |  Shortcut opens at " + level.getGateTarget();
+            if (game.hasEarnedShortcutBonus()) {
+                bonusLabel.setText("Shortcut crossed: +" + Game.SHORTCUT_BONUS + " points");
+            } else if (collected >= level.getGateTarget()) {
+                bonusLabel.setText("Gate open: cross the green gap for +" + Game.SHORTCUT_BONUS);
+            } else {
+                bonusLabel.setText("The brown gate opens at " + level.getGateTarget() + " coins");
+            }
         }
         progressLabel.setText(progress);
     }
