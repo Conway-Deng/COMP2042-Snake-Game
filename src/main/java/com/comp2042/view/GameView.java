@@ -255,22 +255,26 @@ public class GameView {
     }
 
     /**
-     * Reads the tail sprite orientation from the next body cell.
+     * Finds the tail sprite rotation from two consecutive cells, including across a board edge.
      * @param tail last cell of the snake
      * @param next body cell towards the head
      * @return rotation in degrees
      */
-    private int tailAngle(Point tail, Point next) {
-        if (next.x == tail.x && next.y == tail.y - 1) {
+    static int tailAngle(Point tail, Point next) {
+        int dx = next.x - tail.x;
+        int dy = next.y - tail.y;
+        // Consecutive cells more than one coordinate apart meet across opposite edges.
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+            dx = -dx;
+            dy = -dy;
+        }
+        if (dy < 0) {
             return 0;
         }
-        if (next.x == tail.x && next.y == tail.y + 1) {
+        if (dy > 0) {
             return 180;
         }
-        if (next.x == tail.x - 1 && next.y == tail.y) {
-            return 270;
-        }
-        return 90;
+        return dx < 0 ? 270 : 90;
     }
 
     /** Forgets the old corner positions when starting or restarting a round. */
