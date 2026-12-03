@@ -23,7 +23,7 @@
 | Coin sound | Set Volume in the menu before starting. Each successful pickup plays the supplied clip at the chosen level. Zero mutes it. |
 | Restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |
 
-The six test classes contain 19 JUnit tests. They cover score reset, turn rules, borders, board capacity, coin selection and challenge rules. GitHub Actions runs Maven tests on pull requests into `master`.
+The seven test classes contain 23 JUnit tests. They cover score reset, turn rules, borders, tail rotation, board capacity, coin selection and challenge rules. GitHub Actions runs Maven tests on pull requests into `master`.
 
 ## Implemented but Not Working Properly
 
@@ -44,6 +44,7 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `view/GameAudio.java` | Loads the existing WAV on first use and plays it at the selected volume. |
 | `controller/GameControllerTest.java` | Checks rejection of reverse directions and acceptance of a legal turn. |
 | `model/GameTest.java` | Checks adding points and resetting them. |
+| `view/GameViewTest.java` | Checks the tail sprite angle for each direction, both inside the board and across an edge. |
 | `model/SnakeTest.java` | Checks border behaviour, growth after a pickup, self-collision and entry into a departing tail cell. |
 | `model/BoardTest.java` | Checks near-full placement and restoration of the win target. |
 | `model/CoinFactoryTest.java` | Checks selection, points, movement bonuses and silver obstacle requests. |
@@ -71,3 +72,4 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 - Running `Main` directly as an ordinary IntelliJ Java application could report missing JavaFX runtime components. The Maven JavaFX goal starts the game with the JavaFX libraries declared in `pom.xml`.
 - Random coin selection made a duplicated condition easy to miss during play. Factory tests use known rolls to check gold and rainbow independently.
 - Walls could occupy an invalid cell or make random placement retry indefinitely on a crowded board. Scanning valid cells bounds the work. A 4 × 4 regression test requests more obstacles than can fit.
+- When the longer snake crossed a border after a blue pickup, the tail could point right while moving up, down or left. The view now recognises neighbouring body cells on opposite edges when rotating the tail.
