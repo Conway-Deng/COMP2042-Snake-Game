@@ -12,12 +12,10 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.layout.HBox;
-import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -32,10 +30,10 @@ import java.util.Map;
 /** Draws the board and shows the score and game status. */
 public class GameView {
     private final Map<String, Image> coinImages = new HashMap<>();
-    private final ImageView snakeHead = new ImageView(new Image("resources/views/res/snakehead.png"));
-    private final ImageView snakeBody = new ImageView(new Image("resources/views/res/snakebody.png"));
-    private final ImageView snakeTurn = new ImageView(new Image("resources/views/res/snaketurnleft.png"));
-    private final ImageView snakeTail = new ImageView(new Image("resources/views/res/snaketail.png"));
+    private final Image snakeHead = new Image("resources/views/res/snakehead.png");
+    private final Image snakeBody = new Image("resources/views/res/snakebody.png");
+    private final Image snakeTurn = new Image("resources/views/res/snaketurnleft.png");
+    private final Image snakeTail = new Image("resources/views/res/snaketail.png");
 
 
     private Canvas gridCanvas;
@@ -248,13 +246,13 @@ public class GameView {
      * @param cell board position
      * @param angle rotation in degrees
      */
-    private void drawSprite(ImageView sprite, Point cell, int angle) {
-        sprite.setRotate(angle);
-        SnapshotParameters params = new SnapshotParameters();
-        params.setFill(Color.TRANSPARENT);
-        Image rotatedImage = sprite.snapshot(params, null);
-        double cellSize = game.getMultiplier() * fullScale;
-        gc.drawImage(rotatedImage, cell.x * cellSize, cell.y * cellSize, cellSize, cellSize);
+    private void drawSprite(Image sprite, Point cell, int angle) {
+        double size = game.getMultiplier() * fullScale;
+        gc.save();
+        gc.translate((cell.x + 0.5) * size, (cell.y + 0.5) * size);
+        gc.rotate(angle);
+        gc.drawImage(sprite, -size / 2, -size / 2, size, size);
+        gc.restore();
     }
 
     /**

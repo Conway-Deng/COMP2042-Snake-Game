@@ -57,7 +57,7 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `Main.java`, `view/ViewManager.java` | Updated references after moving the classes into packages and documented the entry point and the two windows. The menu is still loaded from FXML. |
 | `controller/MainMenuController.java` | Starts classic or challenge play, shares the volume selection and reopens the existing menu after a game closes. |
 | `controller/GameController.java` | Keeps input private, rejects reversals, delegates coin creation and advances a round one tick at a time. Restart is shared by the two modes so a retry recreates the right walls and target. |
-| `view/GameView.java` | Owns sprites, board drawing, overlays and the challenge status display. Each frame reads the body positions once and uses one drawing method for rotated sprites. Score and controls sit above the board so they cannot cover a playable cell. |
+| `view/GameView.java` | Owns sprites, board drawing, overlays and the challenge status display. Each frame reads the body positions once and rotates the canvas around the centre of each cell to draw its sprite. This avoids creating a new image for every segment on each move. Score and controls sit above the board so they cannot cover a playable cell. |
 | `model/Snake.java` | Calculates movement and collisions without loading JavaFX images. Position accessors return copies so outside code cannot move the snake by changing a returned point. |
 | `model/Game.java` | Keeps score points separate from the pickup count, accepts a round-specific win target and tracks whether this round has paid the optional crossing bonus. |
 | `model/Obstacle.java` | Selects valid unoccupied cells for random obstacles and supports placing or removing particular walls for a challenge map. |
@@ -75,3 +75,4 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 - When the longer snake crossed a border after a blue pickup, the tail could point right while moving up, down or left. The view now recognises neighbouring body cells on opposite edges when rotating the tail.
 - Holding the current arrow used to consume the turn for that tick. The controller now reserves it for a direction change. An opposite arrow is ignored while waiting to start or resume.
 - A Windows-generated source ZIP gave the Unix wrapper Windows line endings. The shell rejected the script before Maven started. Git now exports the Unix script and wrapper properties with LF and the Windows command file with CRLF.
+- The drawing method now rotates the canvas and draws each sprite directly, avoiding a separate image snapshot for each segment.
