@@ -35,7 +35,7 @@ public class GameController {
     private int levelIndex;
 
     private KeyCode key = KeyCode.LEFT;
-    private boolean keyPressed = false;
+    private KeyCode lastMove = KeyCode.LEFT;
 
     /**
      * Starts the timer controls and prepares the first round.
@@ -89,7 +89,7 @@ public class GameController {
                 newCoin();
             }
         }
-        keyPressed = false;
+        lastMove = key;
         gameView.drawGrid(coin, snek, obstacle);
         gameView.gameWon();
         gameView.gameOver(snek);
@@ -106,13 +106,13 @@ public class GameController {
     public void handle(KeyEvent event) {
         KeyCode requested = event.getCode();
         if (requested.isArrowKey()) {
-            if (snek.getDead() || game.gameWon() || !isValidTurn(key, requested)) {
+            KeyCode next = directionAfterPress(lastMove, key, requested);
+            if (snek.getDead() || game.gameWon() || next == null) {
                 return;
             }
-            if (requested != key && !keyPressed) {
+            if (next != key) {
                 KeyCode previous = key;
-                key = requested;
-                keyPressed = true;
+                key = next;
                 gameView.turnDir(snek, previous, key);
             }
             if (animation.getStatus() != Animation.Status.RUNNING) {
@@ -165,6 +165,23 @@ public class GameController {
         };
     }
 
+    /**
+     * Selects at most one turn between moves. Repeating the heading leaves that turn available.
+     * @param lastMove direction used on the most recent move
+     * @param selected direction already chosen for the next move
+     * @param requested key pressed by the player
+     * @return the next direction, or null for input that must not start or resume play
+     */
+    static KeyCode directionAfterPress(KeyCode lastMove, KeyCode selected, KeyCode requested) {
+        if (!isValidTurn(selected, requested)) {
+            return null;
+        }
+        if (selected != lastMove) {
+            return selected;
+        }
+        return requested;
+    }
+
     /** Rebuilds the current round, placing fixed walls before the snake and first coin. */
     private void reset() {
         animation.stop();
@@ -185,7 +202,7 @@ public class GameController {
 
         animation.setRate(game.getSpeed());
         key = KeyCode.LEFT;
-        keyPressed = false;
+        lastMove = key;
 
         gameView.gameWon();
         gameView.gameOver(snek);

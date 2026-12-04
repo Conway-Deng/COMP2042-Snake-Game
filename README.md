@@ -23,7 +23,7 @@
 | Coin sound | Set Volume in the menu before starting. Each successful pickup plays the supplied clip at the chosen level. Zero mutes it. |
 | Restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |
 
-The seven test classes contain 27 JUnit tests. They cover score reset, turn rules, borders, tail rotation, board capacity, coin selection and challenge rules. The pull request workflow uses the wrapper on Windows and Ubuntu to compile the project, run the tests and generate Javadoc.
+The seven test classes contain 29 JUnit tests. They cover score reset, turn rules, borders, tail rotation, board capacity, coin selection and challenge rules. The pull request workflow uses the wrapper on Windows and Ubuntu to compile the project, run the tests and generate Javadoc.
 
 ## Implemented but Not Working Properly
 
@@ -42,7 +42,7 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `model/Level.java` | Holds the layout, goal and optional gate for each challenge map. Both rounds use the same controller. |
 | `model/CoinFactory.java` | Selects and constructs the next coin. A fixed roll can be tested without waiting for a rare pickup. |
 | `view/GameAudio.java` | Loads the existing WAV on first use and plays it at the selected volume. |
-| `controller/GameControllerTest.java` | Checks rejection of reverse directions and acceptance of a legal turn. |
+| `controller/GameControllerTest.java` | Checks reverse keys and a sequence of key presses between moves, including holding a key before turning. |
 | `model/GameTest.java` | Checks adding points and resetting them. |
 | `view/GameViewTest.java` | Checks the tail sprite angle for each direction, both inside the board and across an edge. |
 | `model/SnakeTest.java` | Checks border behaviour, growth after a pickup, self-collision and entry into a departing tail cell. |

@@ -21,4 +21,25 @@ class GameControllerTest {
         assertTrue(GameController.isValidTurn(KeyCode.LEFT, KeyCode.DOWN));
         assertFalse(GameController.isValidTurn(KeyCode.LEFT, KeyCode.P));
     }
+
+    /** Holding Left may be followed by Up, but a second turn waits for the next move. */
+    @Test
+    void aRepeatedHeadingLeavesOneTurnForThisMove() {
+        KeyCode lastMove = KeyCode.LEFT;
+        KeyCode selected = GameController.directionAfterPress(lastMove, lastMove, KeyCode.LEFT);
+        selected = GameController.directionAfterPress(lastMove, selected, KeyCode.UP);
+        assertEquals(KeyCode.UP, selected);
+        assertEquals(KeyCode.UP, GameController.directionAfterPress(lastMove, selected, KeyCode.RIGHT));
+
+        lastMove = selected;
+        assertEquals(KeyCode.RIGHT, GameController.directionAfterPress(lastMove, selected, KeyCode.RIGHT));
+    }
+
+    /** A reverse arrow cannot start or resume the timer. */
+    @Test
+    void aReverseArrowGivesTheControllerNoDirectionToPlay() {
+        assertNull(GameController.directionAfterPress(KeyCode.LEFT, KeyCode.LEFT, KeyCode.RIGHT));
+        assertNull(GameController.directionAfterPress(KeyCode.UP, KeyCode.UP, KeyCode.DOWN));
+        assertEquals(KeyCode.UP, GameController.directionAfterPress(KeyCode.UP, KeyCode.UP, KeyCode.UP));
+    }
 }
