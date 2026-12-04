@@ -75,4 +75,4 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 - When the longer snake crossed a border after a blue pickup, the tail could point right while moving up, down or left. The view now recognises neighbouring body cells on opposite edges when rotating the tail.
 - Holding the current arrow used to consume the turn for that tick. The controller now reserves it for a direction change. An opposite arrow is ignored while waiting to start or resume.
 - A Windows-generated source ZIP gave the Unix wrapper Windows line endings. The shell rejected the script before Maven started. Git now exports the Unix script and wrapper properties with LF and the Windows command file with CRLF.
-- With an 80-segment body, rotating each segment into a new image slowed redraws. On the same Windows machine, the median for nine draws including a completed canvas snapshot fell from 93 ms to 3.3 ms. The four sprites at all four rotations matched the earlier pixels on the standard-size board.
+- The drawing method now rotates the canvas and draws each sprite directly, avoiding a separate image snapshot for each segment.
