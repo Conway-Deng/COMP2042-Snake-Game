@@ -63,14 +63,6 @@ public class Obstacle {
     }
 
     /**
-     * Opens a blocked cell, if present.
-     * @param cell grid coordinates to clear
-     */
-    void remove(Point cell) {
-        obstacles.remove(cell);
-    }
-
-    /**
      * Checks whether an obstacle blocks a cell.
      * @param cell the board position to check
      * @return true if an obstacle occupies the cell

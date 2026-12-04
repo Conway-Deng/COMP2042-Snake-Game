@@ -2,7 +2,6 @@ package com.comp2042.view;
 
 import com.comp2042.model.Coin;
 import com.comp2042.model.Game;
-import com.comp2042.model.Level;
 import com.comp2042.model.Obstacle;
 import com.comp2042.model.Snake;
 
@@ -11,7 +10,6 @@ import javafx.geometry.Pos;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.layout.HBox;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
@@ -42,14 +40,8 @@ public class GameView {
     private Label gameOverLabel;
     private Label gameWonLabel;
     private Label scoreLabel;
-    private Label levelLabel;
-    private Label progressLabel;
-    private Label bonusLabel;
-    private List<Point> gateCells = List.of();
     private Label controlsLabel;
     private VBox statusPanel;
-    private Level level;
-    private boolean finalLevel;
 
     private Game game;
     private double initX;
@@ -108,45 +100,13 @@ public class GameView {
      * @param pane root layout of the game window
      */
     public void attachStatusPanel(BorderPane pane) {
-        levelLabel = new Label();
-        progressLabel = new Label();
         controlsLabel = new Label();
-        bonusLabel = new Label();
-        bonusLabel.setManaged(false);
-        bonusLabel.setVisible(false);
-        levelLabel.setId("challengeTitle");
-        levelLabel.setManaged(false);
-        levelLabel.setVisible(false);
-        progressLabel.setManaged(false);
-        progressLabel.setVisible(false);
-        HBox scores = new HBox(16, scoreLabel, progressLabel);
-        scores.setAlignment(Pos.CENTER);
-        statusPanel = new VBox(4, levelLabel, scores, bonusLabel, controlsLabel);
+        statusPanel = new VBox(4, scoreLabel, controlsLabel);
         statusPanel.getStyleClass().add("statusPanel");
         statusPanel.getStylesheets().add("resources/views/styling.css");
         statusPanel.setAlignment(Pos.CENTER);
         statusPanel.setPadding(new Insets(12));
         pane.setTop(statusPanel);
-    }
-
-    /**
-     * Sets the level title and chooses the round completion message.
-     * @param level map being played
-     * @param number one-based level number
-     * @param total number of levels in the challenge
-     */
-    public void showLevel(Level level, int number, int total) {
-        this.level = level;
-        gateCells = level.getGateCells();
-        bonusLabel.setManaged(level.hasGate());
-        bonusLabel.setVisible(level.hasGate());
-        levelLabel.setManaged(true);
-        levelLabel.setVisible(true);
-        progressLabel.setManaged(true);
-        progressLabel.setVisible(true);
-        finalLevel = number == total;
-        levelLabel.setText("Level " + number + " / " + total + "  |  " + level.getName());
-        gameWonLabel.setText(finalLevel ? "CHALLENGE COMPLETE" : "LEVEL CLEAR");
     }
 
     /**
@@ -188,7 +148,7 @@ public class GameView {
         gameOverLabel.setFont(new Font("Arial", 25 * fullScale));
         gameWonLabel.setFont(new Font("Arial", 25 * fullScale));
         gameOverLabel.setStyle(fullScreen ? "-fx-font-size: 50;" : "");
-        gameWonLabel.setStyle(fullScreen && level == null ? "-fx-font-size: 50;" : "");
+        gameWonLabel.setStyle(fullScreen ? "-fx-font-size: 50;" : "");
         drawGrid(coin, snek, obstacle);
     }
 
@@ -203,12 +163,6 @@ public class GameView {
         gc.fillRect(0, 0, gridCanvas.getWidth(), gridCanvas.getHeight());
 
         double cellSize = game.getMultiplier() * fullScale;
-        if (level != null && level.hasGate() && game.getCoinsCollected() >= level.getGateTarget()) {
-            gc.setFill(Color.web("#b1e6d7"));
-            for (Point cell : gateCells) {
-                gc.fillRect(cell.x * cellSize, cell.y * cellSize, cellSize, cellSize);
-            }
-        }
         Point coinPosition = coin.getPos();
         gc.drawImage(coinImage(coin), coinPosition.x * cellSize, coinPosition.y * cellSize,
                 cellSize - 3 * fullScale, cellSize - 3 * fullScale);
@@ -222,7 +176,7 @@ public class GameView {
         drawSprite(snakeHead, snek.getHead(), snek.getSnakeDir());
 
         for (Point point : obstacle.getObstacles()) {
-            gc.setFill(level != null && level.isGateCell(point) ? Color.web("#a14b00") : Color.BLACK);
+            gc.setFill(Color.BLACK);
             gc.fillRect(point.x * cellSize, point.y * cellSize, cellSize, cellSize);
         }
     }
@@ -334,9 +288,7 @@ public class GameView {
     public void gameWon() {
         gameWonLabel.setVisible(game.gameWon());
         if (game.gameWon()) {
-            controlsLabel.setText(level != null && !finalLevel
-                    ? "Enter: next level   |   Tab: retry   |   Esc: menu"
-                    : "Tab: retry   |   Esc: menu");
+            controlsLabel.setText("Tab: retry   |   Esc: menu");
         }
     }
 
@@ -355,24 +307,8 @@ public class GameView {
         controlsLabel.setText("Paused  |  Press a valid arrow to resume");
     }
 
-    /** Refreshes points and, in challenge mode, progress and shortcut information. */
+    /** Refreshes the score displayed above the classic board. */
     public void updateScoreLabel() {
         scoreLabel.setText("Score: " + game.getScorePoints());
-        if (level == null) {
-            return;
-        }
-
-        int collected = game.getCoinsCollected();
-        String progress = "Coins: " + collected + " / " + level.getCoinTarget();
-        if (level.hasGate()) {
-            if (game.hasEarnedShortcutBonus()) {
-                bonusLabel.setText("Shortcut crossed: +" + Game.SHORTCUT_BONUS + " points");
-            } else if (collected >= level.getGateTarget()) {
-                bonusLabel.setText("Gate open: cross the green gap for +" + Game.SHORTCUT_BONUS);
-            } else {
-                bonusLabel.setText("The brown gate opens at " + level.getGateTarget() + " coins");
-            }
-        }
-        progressLabel.setText(progress);
     }
 }
