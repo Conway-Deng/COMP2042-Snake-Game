@@ -7,8 +7,10 @@ import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Stage;
+import javafx.scene.text.Font;
 
 import java.io.IOException;
+import java.io.InputStream;
 
 /** Loads the FXML menu and manages the game and menu windows. */
 public class ViewManager {
@@ -24,8 +26,24 @@ public class ViewManager {
     public ViewManager() {
     }
 
+    /**
+     * Registers a bundled typeface before the menu stylesheet selects its family.
+     * @param filename font file in the view resources
+     */
+    private void loadFont(String filename) {
+        try (InputStream stream = Main.class.getResourceAsStream("/resources/views/res/" + filename)) {
+            if (stream == null || Font.loadFont(stream, 18) == null) {
+                System.err.println("Could not load font: " + filename);
+            }
+        } catch (IOException exception) {
+            System.err.println("Could not read font: " + filename);
+        }
+    }
+
     /** Loads the FXML layout and shows the main menu. */
     public void initalizeMainMenu() {
+        loadFont("SFPixelate.ttf");
+        loadFont("SFPixelateShaded-Bold.ttf");
         try {
             FXMLLoader loader = new FXMLLoader();
             loader.setLocation(Main.class.getResource("/resources/views/MainMenu.fxml"));
