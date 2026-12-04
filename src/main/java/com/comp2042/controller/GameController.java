@@ -3,7 +3,6 @@ package com.comp2042.controller;
 import com.comp2042.model.Coin;
 import com.comp2042.model.CoinFactory;
 import com.comp2042.model.Game;
-import com.comp2042.model.Level;
 import com.comp2042.view.GameView;
 import com.comp2042.view.GameAudio;
 import com.comp2042.model.Obstacle;
@@ -17,8 +16,6 @@ import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-import java.awt.Point;
-import java.util.List;
 import java.util.Random;
 
 /** Handles keyboard input and advances the game on each JavaFX tick. */
@@ -31,8 +28,6 @@ public class GameController {
     private final Game game;
     private final Stage stage;
     private final Obstacle obstacle;
-    private final List<Level> levels;
-    private int levelIndex;
 
     private KeyCode key = KeyCode.LEFT;
     private KeyCode lastMove = KeyCode.LEFT;
@@ -42,15 +37,13 @@ public class GameController {
      * @param game score and board settings
      * @param gameView board and status display
      * @param stage game window
-     * @param levels challenge maps in order, or an empty list for classic play
      * @param audio coin pickup sound
      */
-    public GameController(Game game, GameView gameView, Stage stage, List<Level> levels, GameAudio audio) {
+    public GameController(Game game, GameView gameView, Stage stage, GameAudio audio) {
         this.audio = audio;
         this.gameView = gameView;
         this.game = game;
         this.stage = stage;
-        this.levels = List.copyOf(levels);
         this.obstacle = new Obstacle(game.getWidth(), game.getHeight());
         stage.setOnHidden(event -> animation.stop());
         animation.setCycleCount(Animation.INDEFINITE);
@@ -67,7 +60,6 @@ public class GameController {
             animation.stop();
             return;
         }
-        Point previous = snek.getHead();
         switch (key) {
             case LEFT -> snek.move('L');
             case RIGHT -> snek.move('R');
@@ -75,16 +67,10 @@ public class GameController {
             case DOWN -> snek.move('D');
             default -> throw new IllegalStateException("Expected an arrow key");
         }
-        if (!snek.getDead() && !levels.isEmpty()) {
-            game.recordShortcutMove(levels.get(levelIndex), previous, snek.getHead());
-        }
         if (!snek.getDead() && snek.ateCoin(coin)) {
             audio.playCoin();
             applyCoinReward();
             game.incScore();
-            if (!levels.isEmpty()) {
-                levels.get(levelIndex).openGateIfReady(obstacle, game.getCoinsCollected());
-            }
             if (!game.gameWon()) {
                 newCoin();
             }
@@ -100,7 +86,7 @@ public class GameController {
     }
 
     /**
-     * Handles steering, pause, restart, level advancement, display size and menu return.
+     * Handles steering, pause, restart, display size and menu return.
      * @param event key press in the game scene
      */
     public void handle(KeyEvent event) {
@@ -128,11 +114,6 @@ public class GameController {
         }
 
         if (event.getCode().equals(KeyCode.TAB)) {
-            reset();
-        }
-
-        if (event.getCode().equals(KeyCode.ENTER) && game.gameWon() && levelIndex + 1 < levels.size()) {
-            levelIndex++;
             reset();
         }
 
@@ -182,21 +163,13 @@ public class GameController {
         return requested;
     }
 
-    /** Rebuilds the current round, placing fixed walls before the snake and first coin. */
+    /** Rebuilds the classic round with its starting snake and first coin. */
     private void reset() {
         animation.stop();
         obstacle.reset();
         gameView.clearTurns();
 
-        if (levels.isEmpty()) {
-            game.resetScore();
-        } else {
-            Level level = levels.get(levelIndex);
-            game.resetScore(level.getCoinTarget());
-            level.placeWalls(obstacle);
-            gameView.showLevel(level, levelIndex + 1, levels.size());
-        }
-
+        game.resetScore();
         snek = new Snake(game.getWidth(), game.getHeight(), game.isNoBorder(), obstacle);
         coin = new Coin(game.getWidth(), game.getHeight(), snek, obstacle);
 

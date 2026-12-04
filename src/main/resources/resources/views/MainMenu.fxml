@@ -12,8 +12,7 @@
     </stylesheets>
     <children>
         <Label id="title" alignment="CENTER" contentDisplay="CENTER" layoutY="110.0" prefHeight="35.0" prefWidth="550.0" text="Snake Game" textAlignment="CENTER" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" />
-        <Button fx:id="btn_start" layoutY="180.0" minHeight="40.0" minWidth="115.0" mnemonicParsing="false" onAction="#handleStart" prefHeight="40.0" prefWidth="115.0" styleClass="startAndQuitBtn" text="Start" textFill="WHITE" AnchorPane.leftAnchor="217.5" />
-        <Button layoutY="238.0" minHeight="40.0" minWidth="115.0" mnemonicParsing="false" onAction="#handleChallenge" prefHeight="40.0" prefWidth="115.0" styleClass="startAndQuitBtn" text="Challenge" textFill="WHITE" AnchorPane.leftAnchor="217.5" />
+        <Button fx:id="btn_start" layoutY="180.0" minHeight="40.0" minWidth="115.0" mnemonicParsing="false" onAction="#handleStart" prefHeight="40.0" prefWidth="115.0" styleClass="startAndQuitBtn" text="Classic" textFill="WHITE" AnchorPane.leftAnchor="217.5" />
         <Label id="volumeLabel" layoutX="165.0" layoutY="310.0" text="Volume" />
         <Slider fx:id="volumeSlider" accessibleText="Coin sound volume" layoutX="240.0" layoutY="312.0" prefWidth="140.0" min="0" max="100" value="50" />
     </children>

@@ -68,10 +68,6 @@
     -fx-text-fill: #263527;
 }
 
-.statusPanel #challengeTitle {
-    -fx-font-size: 19;
-}
-
 #volumeLabel {
     -fx-font-size: 17;
 }

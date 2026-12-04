@@ -1,14 +1,7 @@
 package com.comp2042.model;
 
-import java.awt.Point;
-
 /** Stores the settings and progress of the current game. */
 public class Game {
-    /** Points earned for the first complete crossing of an open challenge gate. */
-    public static final int SHORTCUT_BONUS = 10;
-
-    private int gateEntryStep;
-    private boolean shortcutBonusEarned;
     private int width;
     private int height;
     private int score;
@@ -89,60 +82,9 @@ public class Game {
      * Clears the points and collected coin count, and restores the win target for a board without obstacles.
      */
     public void resetScore() {
-        resetScore(width * height - 2);
-    }
-
-    /**
-     * Clears the counters and shortcut progress, and sets the goal for the new round.
-     * @param coinTarget number of pickups needed to win
-     */
-    public void resetScore(int coinTarget) {
-        maxScore = coinTarget;
+        maxScore = width * height - 2;
         score = 0;
         scorePoints = 0;
-        gateEntryStep = 0;
-        shortcutBonusEarned = false;
-    }
-
-    /**
-     * Awards the shortcut bonus when the head enters one side and leaves the opposite side.
-     * @param level current challenge map
-     * @param from head cell before a successful move
-     * @param to head cell after that move
-     */
-    public void recordShortcutMove(Level level, Point from, Point to) {
-        if (shortcutBonusEarned || !level.hasGate() || score < level.getGateTarget()) {
-            return;
-        }
-        boolean wasInGate = level.isGateCell(from);
-        boolean nowInGate = level.isGateCell(to);
-        int horizontalStep = to.x - from.x;
-        if (!wasInGate && nowInGate) {
-            gateEntryStep = horizontalStep;
-        } else if (wasInGate && !nowInGate) {
-            // On this vertical divider, matching entry and exit steps mean a full crossing.
-            if (gateEntryStep != 0 && horizontalStep == gateEntryStep) {
-                addPoints(SHORTCUT_BONUS);
-                shortcutBonusEarned = true;
-            }
-            gateEntryStep = 0;
-        }
-    }
-
-    /**
-     * Reports whether this round has already paid the crossing bonus.
-     * @return true after the first complete shortcut crossing
-     */
-    public boolean hasEarnedShortcutBonus() {
-        return shortcutBonusEarned;
-    }
-
-    /**
-     * Reads the pickup count independently of the points earned.
-     * @return number of coins collected in this round
-     */
-    public int getCoinsCollected() {
-        return score;
     }
 
     /**

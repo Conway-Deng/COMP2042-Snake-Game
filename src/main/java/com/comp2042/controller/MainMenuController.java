@@ -2,7 +2,6 @@ package com.comp2042.controller;
 
 import com.comp2042.Main;
 import com.comp2042.model.Game;
-import com.comp2042.model.Level;
 import com.comp2042.view.GameView;
 import com.comp2042.view.ViewManager;
 import com.comp2042.view.GameAudio;
@@ -15,9 +14,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
-import java.util.List;
-
-/** Opens classic or challenge play using the volume chosen in the menu. */
+/** Opens classic play using the volume chosen in the menu. */
 public class MainMenuController {
 
     private static final int X_VALUE = 20;
@@ -32,23 +29,16 @@ public class MainMenuController {
 
     /** Opens a new game when the player presses Start and closes the menu window. */
     public void handleStart() {
-        launchSnake(List.of());
-    }
-
-    /** Opens the two fixed challenge maps in play order. */
-    public void handleChallenge() {
-        launchSnake(Level.challengeLevels());
+        launchSnake();
     }
 
     /**
-     * Creates the selected game, attaches its controls and shows the board.
-     * @param levels ordered challenge maps, or an empty list for classic play
+     * Creates the game, attaches its controls and shows the board.
      */
-    private void launchSnake(List<Level> levels) {
+    private void launchSnake() {
         viewManager.initGameStage();
         Stage gameStage = viewManager.getGameStage();
-        // Keep random power-ups out of fixed challenge maps.
-        Game game = new Game(X_VALUE, Y_VALUE, levels.isEmpty() && POWER_UP, DIFFICULTY);
+        Game game = new Game(X_VALUE, Y_VALUE, POWER_UP, DIFFICULTY);
         GameView gameView = new GameView(game);
         gameView.makeScene();
 
@@ -60,7 +50,7 @@ public class MainMenuController {
         Scene scene = new Scene(layout);
 
         audio.setVolume(volumeSlider.getValue() / 100.0);
-        GameController controller = new GameController(game, gameView, gameStage, levels, audio);
+        GameController controller = new GameController(game, gameView, gameStage, audio);
         gameStage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> viewManager.getPrimaryStage().show());
         scene.setOnKeyPressed(controller::handle);
         gameStage.setScene(scene);
