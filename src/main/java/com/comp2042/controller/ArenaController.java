@@ -43,6 +43,10 @@ public final class ArenaController {
         KeyCode key = event.getCode();
         if (key == KeyCode.ESCAPE) {
             stage.close();
+        } else if (key == KeyCode.PLUS || key == KeyCode.ADD || (key == KeyCode.EQUALS && event.isShiftDown())) {
+            stage.setFullScreen(true);
+        } else if (key == KeyCode.MINUS || key == KeyCode.SUBTRACT) {
+            stage.setFullScreen(false);
         } else if (key == KeyCode.TAB) {
             reset();
             event.consume();

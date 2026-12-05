@@ -9,15 +9,17 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
+import javafx.scene.text.TextAlignment;
 
 import java.awt.Point;
 import java.util.List;
 
 /** Draws the arena and shows match progress without changing game state. */
-public final class ArenaView extends VBox {
+public final class ArenaView extends BorderPane {
     private static final int CELL = 17;
     private static final Color[] SNAKE_COLORS = {Color.web("#47bd9b"), Color.web("#f4a261"),
             Color.web("#a791e4"), Color.web("#ec6f87"), Color.web("#70aaf0")};
@@ -25,13 +27,13 @@ public final class ArenaView extends VBox {
     private final Label status = new Label();
     private final Label hint = new Label();
     private final ComboBox<ArenaMap> maps = new ComboBox<>();
+    private final BoardPane boardPane = new BoardPane(board, this::redrawBoard);
+    private Arena displayedArena;
 
     /** Builds the board and the replay controls shown above it. */
     public ArenaView() {
-        setAlignment(Pos.CENTER);
+        boardPane.setGridSize(Arena.SIZE, Arena.SIZE, CELL);
         setFocusTraversable(true);
-        setSpacing(8);
-        setPadding(new Insets(14));
         setStyle("-fx-background-color: #182333;");
         status.setTextFill(Color.WHITE);
         status.setFont(Font.font(19));
@@ -41,7 +43,16 @@ public final class ArenaView extends VBox {
         maps.getItems().setAll(ArenaMap.values());
         maps.setValue(ArenaMap.OPEN_FIELD);
         maps.setAccessibleText("Arena map. Changing the map restarts the round.");
-        getChildren().addAll(status, maps, hint, board, controls);
+        for (Label label : List.of(status, hint, controls)) {
+            label.setMinWidth(0);
+            label.setWrapText(true);
+            label.setTextAlignment(TextAlignment.CENTER);
+        }
+        VBox header = new VBox(6, status, maps, hint, controls);
+        header.setAlignment(Pos.CENTER);
+        header.setPadding(new Insets(10, 10, 0, 10));
+        setTop(header);
+        setCenter(boardPane);
     }
 
     /** @return the selected layout */
@@ -67,7 +78,18 @@ public final class ArenaView extends VBox {
         int owner = arena.getMagnetOwner();
         String magnet = owner == 0 ? "   |   Magnet ready (M)" : owner > 0 ? "   |   Robot " + owner + " has M" : "";
         hint.setText(message + magnet);
+        displayedArena = arena;
+        redrawBoard();
+    }
+
+    private void redrawBoard() {
+        Arena arena = displayedArena;
+        double scale = boardPane.getCellSize() / CELL;
+        if (arena == null || scale == 0) {
+            return;
+        }
         GraphicsContext gc = board.getGraphicsContext2D();
+        gc.setTransform(scale, 0, 0, scale, 0, 0);
         for (int y = 0; y < Arena.SIZE; y++) {
             for (int x = 0; x < Arena.SIZE; x++) {
                 gc.setFill((x + y) % 2 == 0 ? Color.web("#eef0e0") : Color.web("#dce1ca"));
