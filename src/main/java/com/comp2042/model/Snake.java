@@ -168,6 +168,10 @@ public class Snake {
         return body.contains(head);
     }
 
+    int length() {
+        return body.size() + 1;
+    }
+
     /**
      * Provides the body positions without exposing the snake's mutable points.
      * @return a copy of the body positions, ordered from the tail towards the head

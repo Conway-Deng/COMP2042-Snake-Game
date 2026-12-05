@@ -17,8 +17,8 @@ public enum ArenaMap {
 
     void placeWalls(Obstacle walls) {
         if (this == FOUR_ISLANDS) {
-            for (int top : new int[]{9, 19}) {
-                for (int left : new int[]{9, 19}) {
+            for (int top : new int[]{11, 25}) {
+                for (int left : new int[]{12, 26}) {
                     for (int y = top; y < top + 3; y++) {
                         for (int x = left; x < left + 2; x++) {
                             walls.add(new Point(x, y));

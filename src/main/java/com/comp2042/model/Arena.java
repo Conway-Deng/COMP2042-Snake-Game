@@ -8,10 +8,13 @@ import java.util.Random;
 /** Runs the last-snake-standing match using one board snapshot per move. */
 public final class Arena {
     /** Width and height of the arena in cells. */
-    public static final int SIZE = 30;
-    private static final int STARTING_COINS = 8;
+    public static final int SIZE = 40;
+    private static final int STARTING_COINS = 14;
     private static final int MAGNET_RANGE = 3;
     private static final int MAGNET_DELAY = 16;
+    private static final int SIGHT_RADIUS = 10;
+    private static final int RIVAL_RANGE = 5;
+    private static final int MAGNET_PURSUIT_RANGE = 5;
     private static final char[] DIRECTIONS = {'U', 'D', 'L', 'R'};
     private final List<Snake> snakes = new ArrayList<>();
     private final List<Point> coins = new ArrayList<>();
@@ -42,8 +45,8 @@ public final class Arena {
      * @param map the layout of the arena walls
      */
     public Arena(ArenaMap map) {
-        this(map, List.of(new Point(15, 24), new Point(5, 5), new Point(24, 5),
-                new Point(5, 24), new Point(24, 24)), new char[]{'U', 'R', 'D', 'U', 'L'},
+        this(map, List.of(new Point(20, 31), new Point(10, 10), new Point(29, 10),
+                new Point(11, 30), new Point(28, 30)), new char[]{'U', 'R', 'D', 'U', 'L'},
                 List.of(), null, new Random());
     }
 
@@ -90,25 +93,54 @@ public final class Arena {
         resolveMoves(chosen);
     }
 
-    // Both the shortlist and the straight-line prediction use only the visible board.
+    // Robots judge nearby rivals from the same board state, before anyone picks a turn.
     char chooseRobotTurn(int index) {
-        Point head = snakes.get(index).getHead();
+        Snake robot = snakes.get(index);
+        Point head = robot.getHead();
         List<Point> rivalNextCells = new ArrayList<>();
-        List<Point> interceptCells = new ArrayList<>();
+        List<Point> smallerRivals = new ArrayList<>();
+        List<Point> largerRivals = new ArrayList<>();
+        List<Point> smallerInterceptions = new ArrayList<>();
+        List<Point> equalInterceptions = new ArrayList<>();
         for (int i = 0; i < snakes.size(); i++) {
-            if (i != index && alive[i]) {
-                Point next = Snake.nextCell(snakes.get(i).getHead(), headings[i]);
-                if (canEnter(i, next)) {
-                    rivalNextCells.add(next);
-                    interceptCells.add(Snake.nextCell(next, headings[i]));
-                }
+            if (i == index || !alive[i]) {
+                continue;
+            }
+            Snake rival = snakes.get(i);
+            Point rivalHead = rival.getHead();
+            if (!withinSight(head, rivalHead)) {
+                continue;
+            }
+            Point next = Snake.nextCell(rivalHead, headings[i]);
+            boolean canContinue = canEnter(i, next);
+            if (canContinue) {
+                rivalNextCells.add(next);
+            }
+            if (distanceBetween(head, rivalHead) > RIVAL_RANGE) {
+                continue;
+            }
+            int sizeDifference = rival.length() - robot.length();
+            if (sizeDifference > 0) {
+                largerRivals.add(canContinue ? next : rivalHead);
+                continue;
+            }
+            if (sizeDifference < 0) {
+                smallerRivals.add(canContinue ? next : rivalHead);
+            }
+            Point after = Snake.nextCell(next, headings[i]);
+            if (canContinue && canEnter(i, after)) {
+                List<Point> interceptions = sizeDifference < 0 ? smallerInterceptions : equalInterceptions;
+                interceptions.add(after);
             }
         }
 
         char bestDirection = headings[index];
         int bestSafety = -1;
-        boolean bestBlocks = false;
+        int bestRisk = Integer.MAX_VALUE;
+        int bestTactic = -1;
         int bestDistance = Integer.MAX_VALUE;
+        // At equal lengths, robots 2 and 4 are more willing to pick up a coin.
+        boolean prefersFood = index % 2 == 0;
         for (char direction : DIRECTIONS) {
             if (direction == Snake.opposite(headings[index])) {
                 continue;
@@ -124,17 +156,18 @@ public final class Arena {
             } else {
                 safety = hasExitAfterTurn(index, next, direction, rivalNextCells) ? 2 : 1;
             }
-            boolean blocks = safety == 2 && interceptCells.contains(next);
-            int distance = distanceToCoin(next);
-            if (magnetOnBoard != null) {
-                distance = Math.min(distance, distanceBetween(next, magnetOnBoard) + 1);
-            }
-            boolean closer = distance < bestDistance || (distance == bestDistance && direction == headings[index]);
+            int risk = largerRivalRisk(next, largerRivals);
+            int tactic = movePriority(head, next, safety == 2 && smallerInterceptions.contains(next),
+                    safety == 2 && equalInterceptions.contains(next), smallerRivals, prefersFood);
+            int distance = visiblePickupDistance(head, next);
+            boolean closer = distance < bestDistance || distance == bestDistance && direction == headings[index];
             if (safety > bestSafety || (safety == bestSafety
-                    && (blocks && !bestBlocks || blocks == bestBlocks && closer))) {
+                    && (risk < bestRisk || risk == bestRisk
+                    && (tactic > bestTactic || tactic == bestTactic && closer)))) {
                 bestDirection = direction;
                 bestSafety = safety;
-                bestBlocks = blocks;
+                bestRisk = risk;
+                bestTactic = tactic;
                 bestDistance = distance;
             }
         }
@@ -153,12 +186,49 @@ public final class Arena {
         return false;
     }
 
-    private int distanceToCoin(Point from) {
+    private int largerRivalRisk(Point next, List<Point> largerRivals) {
+        int risk = 0;
+        for (Point rival : largerRivals) {
+            risk = Math.max(risk, RIVAL_RANGE - distanceBetween(next, rival));
+        }
+        return risk;
+    }
+
+    private int movePriority(Point head, Point next, boolean blocksSmaller, boolean blocksEqual,
+                             List<Point> smallerRivals, boolean prefersFood) {
+        if (magnetOnBoard != null && distanceBetween(head, magnetOnBoard) <= MAGNET_PURSUIT_RANGE
+                && distanceBetween(next, magnetOnBoard) < distanceBetween(head, magnetOnBoard)) {
+            return 5;
+        }
+        if (blocksSmaller) {
+            return 4;
+        }
+        if (blocksEqual && !prefersFood) {
+            return 3;
+        }
+        if (coins.contains(next)) {
+            return 2;
+        }
+        for (Point rival : smallerRivals) {
+            if (distanceBetween(next, rival) < distanceBetween(head, rival)) {
+                return 1;
+            }
+        }
+        return blocksEqual ? 1 : 0;
+    }
+
+    private int visiblePickupDistance(Point head, Point next) {
         int nearest = SIZE * 2;
         for (Point coin : coins) {
-            nearest = Math.min(nearest, distanceBetween(from, coin));
+            if (withinSight(head, coin)) {
+                nearest = Math.min(nearest, distanceBetween(next, coin));
+            }
         }
         return nearest;
+    }
+
+    private boolean withinSight(Point head, Point other) {
+        return Math.abs(head.x - other.x) <= SIGHT_RADIUS && Math.abs(head.y - other.y) <= SIGHT_RADIUS;
     }
 
     void resolveMoves(char[] directions) {
@@ -362,6 +432,11 @@ public final class Arena {
         List<Point> cells = snake.getBody();
         cells.add(snake.getHead());
         return cells;
+    }
+
+    /** @return a copy of the player's head, including its last position after a loss */
+    public Point getPlayerHead() {
+        return snakes.getFirst().getHead();
     }
 
     /** @return the initial participant count, including the player */
