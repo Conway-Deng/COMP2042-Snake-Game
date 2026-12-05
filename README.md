@@ -9,7 +9,7 @@
 1. Install a **64-bit JDK 25**. On Windows, set `JAVA_HOME` to the JDK folder containing `bin` and add `%JAVA_HOME%\bin` to your user `Path`. Open a new PowerShell window and check `Test-Path "$env:JAVA_HOME\bin\javac.exe"` returns `True`. Check `java -version` and `javac -version` in a terminal. The Windows build was tested with JDK 25.0.2, Maven Wrapper 3.9.9 and JavaFX 25.0.1. The compiler release is 21. Use JDK 25 to reproduce this build and run its JavaFX libraries.
 2. Unzip the project and open the **snake-game** folder containing `pom.xml` in IntelliJ IDEA. Select JDK 25 as the project SDK and Maven runner JDK. The wrapper downloads Maven and any missing dependencies on the first build.
 3. In that folder run `.\mvnw.cmd clean test` in PowerShell. This compiles the sources and runs the JUnit tests. On macOS or Linux use `sh ./mvnw clean test`.
-4. Start the game with `.\mvnw.cmd javafx:run` on Windows or `sh ./mvnw javafx:run` on macOS or Linux. In IntelliJ the same goal is under **Maven → Plugins → javafx → javafx:run**. Choose Classic for the original game.
+4. Start the game with `.\mvnw.cmd javafx:run` on Windows or `sh ./mvnw javafx:run` on macOS or Linux. In IntelliJ the same goal is under **Maven → Plugins → javafx → javafx:run**. Choose Classic or Arena from the menu.
 5. To regenerate the linked class and method documentation, run `.\mvnw.cmd javadoc:javadoc` and open `Javadoc/apidocs/index.html` in the project. The submission's standalone documentation starts at `Javadoc/index.html`.
 
 ## Implemented and Working Properly
@@ -17,6 +17,7 @@
 | What to try | What happens |
 |---|---|
 | Classic | Classic Snake on a 20 × 20 board. Left, Up or Down starts movement from the initial position. Collect coins for points and avoid walls, obstacles and your body. Gold gives extra points, rainbow increases speed temporarily, blue permits a temporary border crossing, and silver creates obstacles. |
+| Arena | Choose Open Field or Four Islands on a 30 × 30 board. Steer P against four robots. Coins grow the snake. Survive as the last snake to win. |
 | Controls | Arrow keys steer and reject a direct reversal. P shows a pause message, a valid arrow resumes, Tab retries the current round and Esc returns to the menu. Plus and minus switch display size. |
 | Coin sound | Set Volume in the menu before starting. Each successful pickup plays the supplied clip at the chosen level. Zero mutes it. |
 | Restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |
@@ -37,6 +38,11 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 
 | Class or test file | Purpose |
 |---|---|
+| `model/Arena.java` | Moves participants together, resolves crashes and places coins. |
+| `model/ArenaMap.java` | Defines the open arena and the fixed island walls. |
+| `controller/ArenaController.java` | Starts and retries matches and handles keyboard input. |
+| `view/ArenaView.java` | Draws the arena, snakes, coins and map controls. |
+| `model/ArenaTest.java` | Checks map starts, food placement, simultaneous collisions and the match result. |
 | `model/CoinFactory.java` | Selects and constructs the next coin. A fixed roll can be tested without waiting for a rare pickup. |
 | `view/GameAudio.java` | Loads the existing WAV on first use and plays it at the selected volume. |
 | `controller/GameControllerTest.java` | Checks reverse keys and a sequence of key presses between moves, including holding a key before turning. |
@@ -51,7 +57,7 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | File under the production path above | Change and reason |
 |---|---|
 | `Main.java`, `view/ViewManager.java` | Updated references after moving the classes into packages and documented the entry point and the two windows. The menu is still loaded from FXML. |
-| `controller/MainMenuController.java` | Starts Classic, shares the volume selection and reopens the existing menu after a game closes. |
+| `controller/MainMenuController.java` | Starts Classic or Arena, shares the Classic volume selection and reopens the existing menu after a game closes. |
 | `controller/GameController.java` | Keeps input private, rejects reversals, delegates coin creation and advances a round one tick at a time. Retry resets the snake, obstacles and target. |
 | `view/GameView.java` | Owns sprites, board drawing, overlays and status. Each frame reads the body positions once and rotates the canvas around the centre of each cell to draw its sprite. This avoids creating a new image for every segment on each move. Score and controls sit above the board. |
 | `model/Snake.java` | Calculates movement and collisions without loading JavaFX images. Position accessors return copies so outside code cannot move the snake by changing a returned point. |

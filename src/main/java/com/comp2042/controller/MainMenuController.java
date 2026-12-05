@@ -2,6 +2,7 @@ package com.comp2042.controller;
 
 import com.comp2042.Main;
 import com.comp2042.model.Game;
+import com.comp2042.view.ArenaView;
 import com.comp2042.view.GameView;
 import com.comp2042.view.ViewManager;
 import com.comp2042.view.GameAudio;
@@ -14,7 +15,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
-/** Opens classic play using the volume chosen in the menu. */
+/** Opens Classic play and the five-snake arena. */
 public class MainMenuController {
 
     private static final int X_VALUE = 20;
@@ -30,6 +31,18 @@ public class MainMenuController {
     /** Opens a new game when the player presses Start and closes the menu window. */
     public void handleStart() {
         launchSnake();
+    }
+
+    /** Opens a match with one player and four computer-controlled opponents. */
+    public void handleArena() {
+        viewManager.initGameStage();
+        Stage gameStage = viewManager.getGameStage();
+        ArenaView arena = new ArenaView();
+        Scene scene = new Scene(arena);
+        ArenaController controller = new ArenaController(arena, gameStage);
+        scene.setOnKeyPressed(controller::handle);
+        showGame(gameStage, scene);
+        arena.requestFocus();
     }
 
     /**
@@ -51,8 +64,12 @@ public class MainMenuController {
 
         audio.setVolume(volumeSlider.getValue() / 100.0);
         GameController controller = new GameController(game, gameView, gameStage, audio);
-        gameStage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> viewManager.getPrimaryStage().show());
         scene.setOnKeyPressed(controller::handle);
+        showGame(gameStage, scene);
+    }
+
+    private void showGame(Stage gameStage, Scene scene) {
+        gameStage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> viewManager.getPrimaryStage().show());
         gameStage.setScene(scene);
         viewManager.getPrimaryStage().close();
         gameStage.show();
