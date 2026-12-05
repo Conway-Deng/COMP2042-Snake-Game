@@ -107,4 +107,38 @@ class ArenaTest {
         arena.step('U');
         assertEquals(2, arena.getSurvivors());
     }
+    @Test
+    void robotCrossesAheadOfAnOpponentInsteadOfTakingTheNearestCoin() {
+        Arena arena = attackSetup();
+        assertEquals('D', arena.chooseRobotTurn(1));
+        arena.step('R');
+        assertEquals(new Point(4, 4), arena.getCells(1).getLast());
+
+        arena.step('R');
+        assertEquals(Arena.Result.LOST, arena.getResult());
+    }
+
+    @Test
+    void playerCanSeeTheBlockAndTurnAway() {
+        Arena arena = attackSetup();
+        arena.step('R');
+        arena.step('U');
+        assertEquals(Arena.Result.PLAYING, arena.getResult());
+        assertEquals(new Point(3, 3), arena.getCells(0).getLast());
+    }
+
+    @Test
+    void robotGivesUpAContestedCoinToAvoidAHeadOnCrash() {
+        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(2, 5), new Point(4, 5)), new char[]{'R', 'L'},
+                List.of(new Point(3, 5), new Point(4, 3)), new Random(1));
+        assertEquals('U', arena.chooseRobotTurn(1));
+        arena.step('R');
+        assertEquals(2, arena.getSurvivors());
+        assertEquals(3, arena.getCells(0).size());
+    }
+
+    private Arena attackSetup() {
+        return new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(2, 4), new Point(4, 3)), new char[]{'R', 'D'},
+                List.of(new Point(5, 3), new Point(10, 10)), new Random(1));
+    }
 }
