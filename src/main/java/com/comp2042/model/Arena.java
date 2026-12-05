@@ -2,6 +2,7 @@ package com.comp2042.model;
 
 import java.awt.Point;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -15,8 +16,11 @@ public final class Arena {
     private static final int SIGHT_RADIUS = 10;
     private static final int RIVAL_RANGE = 5;
     private static final int MAGNET_PURSUIT_RANGE = 5;
+    private static final int LOOKAHEAD_STEPS = 3;
+    private static final int RECENT_MOVE_LIMIT = 16;
     private static final char[] DIRECTIONS = {'U', 'D', 'L', 'R'};
     private final List<Snake> snakes = new ArrayList<>();
+    private final List<List<Point>> recentHeads = new ArrayList<>();
     private final List<Point> coins = new ArrayList<>();
     private final boolean[] alive;
     private final char[] headings;
@@ -60,6 +64,7 @@ public final class Arena {
         alive = new boolean[survivors];
         for (int i = 0; i < starts.size(); i++) {
             snakes.add(new Snake(SIZE, SIZE, false, walls, starts.get(i), headings[i]));
+            recentHeads.add(new ArrayList<>(List.of(new Point(starts.get(i)))));
             alive[i] = true;
         }
         for (Point coin : initialCoins) {
@@ -137,8 +142,11 @@ public final class Arena {
         char bestDirection = headings[index];
         int bestSafety = -1;
         int bestRisk = Integer.MAX_VALUE;
+        boolean bestRepeats = true;
         int bestTactic = -1;
         int bestDistance = Integer.MAX_VALUE;
+        int bestOpenSides = -1;
+        List<Point> body = getCells(index);
         // At equal lengths, robots 2 and 4 are more willing to pick up a coin.
         boolean prefersFood = index % 2 == 0;
         for (char direction : DIRECTIONS) {
@@ -150,40 +158,75 @@ public final class Arena {
                 continue;
             }
 
-            int safety;
-            if (rivalNextCells.contains(next)) {
-                safety = 0;
-            } else {
-                safety = hasExitAfterTurn(index, next, direction, rivalNextCells) ? 2 : 1;
-            }
+            int safety = rivalNextCells.contains(next) ? 0
+                    : 1 + safeMovesAhead(index, afterMove(body, next), direction, rivalNextCells, LOOKAHEAD_STEPS - 1);
             int risk = largerRivalRisk(next, largerRivals);
-            int tactic = movePriority(head, next, safety == 2 && smallerInterceptions.contains(next),
-                    safety == 2 && equalInterceptions.contains(next), smallerRivals, prefersFood);
+            boolean repeats = Collections.frequency(recentHeads.get(index), next) >= 2;
+            int tactic = movePriority(head, next, safety >= 2 && smallerInterceptions.contains(next),
+                    safety >= 2 && equalInterceptions.contains(next), smallerRivals, prefersFood);
             int distance = visiblePickupDistance(head, next);
-            boolean closer = distance < bestDistance || distance == bestDistance && direction == headings[index];
-            if (safety > bestSafety || (safety == bestSafety
-                    && (risk < bestRisk || risk == bestRisk
-                    && (tactic > bestTactic || tactic == bestTactic && closer)))) {
+            int openSides = openWallSides(next);
+            boolean betterSpace = openSides > bestOpenSides
+                    || openSides == bestOpenSides && direction == headings[index];
+            boolean betterTarget = distance < bestDistance || distance == bestDistance && betterSpace;
+            boolean betterTactic = tactic > bestTactic || tactic == bestTactic && betterTarget;
+            boolean betterRoute = !repeats && bestRepeats || repeats == bestRepeats && betterTactic;
+            if (safety > bestSafety || safety == bestSafety
+                    && (risk < bestRisk || risk == bestRisk && betterRoute)) {
                 bestDirection = direction;
                 bestSafety = safety;
                 bestRisk = risk;
+                bestRepeats = repeats;
                 bestTactic = tactic;
                 bestDistance = distance;
+                bestOpenSides = openSides;
             }
         }
         return bestDirection;
     }
 
-    private boolean hasExitAfterTurn(int index, Point next, char heading, List<Point> rivalNextCells) {
+    // Recheck a short route on a copy of our body. Rivals are estimated from the current board.
+    private int safeMovesAhead(int index, List<Point> body, char heading, List<Point> rivalNextCells, int remaining) {
+        if (remaining == 0) {
+            return 0;
+        }
+        int best = 0;
         for (char direction : DIRECTIONS) {
-            if (direction != Snake.opposite(heading)) {
-                Point exit = Snake.nextCell(next, direction);
-                if (canEnter(index, exit) && !rivalNextCells.contains(exit)) {
-                    return true;
-                }
+            if (direction == Snake.opposite(heading)) {
+                continue;
+            }
+            Point next = Snake.nextCell(body.getLast(), direction);
+            int ownCell = body.indexOf(next);
+            if (isWall(next) || opponentOccupies(index, next) || rivalNextCells.contains(next)
+                    || ownCell > 0 || (ownCell == 0 && coins.contains(next))) {
+                continue;
+            }
+            int safe = 1 + safeMovesAhead(index, afterMove(body, next), direction, rivalNextCells, remaining - 1);
+            if (safe == remaining) {
+                return safe;
+            }
+            best = Math.max(best, safe);
+        }
+        return best;
+    }
+
+    private List<Point> afterMove(List<Point> body, Point next) {
+        List<Point> moved = new ArrayList<>(body);
+        if (!coins.contains(next)) {
+            moved.removeFirst();
+        }
+        moved.add(next);
+        return moved;
+    }
+
+    private int openWallSides(Point cell) {
+        int open = 0;
+        for (char direction : DIRECTIONS) {
+            if (!isWall(Snake.nextCell(cell, direction))) {
+                open++;
             }
         }
-        return false;
+        return open;
     }
 
     private int largerRivalRisk(Point next, List<Point> largerRivals) {
@@ -265,6 +308,11 @@ public final class Arena {
                 snake.move(directions[i]);
                 snake.finishMove(coins.remove(destinations[i]));
                 headings[i] = directions[i];
+                List<Point> history = recentHeads.get(i);
+                history.add(destinations[i]);
+                if (history.size() > RECENT_MOVE_LIMIT) {
+                    history.removeFirst();
+                }
                 if (destinations[i].equals(magnetOnBoard)) {
                     magnetOnBoard = null;
                     magnetOwner = i;
@@ -282,20 +330,25 @@ public final class Arena {
     }
 
     private boolean canEnter(int index, Point cell) {
-        if (cell.x < 0 || cell.y < 0 || cell.x >= SIZE || cell.y >= SIZE || walls.contains(cell)) {
+        if (isWall(cell) || opponentOccupies(index, cell)) {
             return false;
         }
+        Snake snake = snakes.get(index);
+        // Our own tail leaves unless the move collects a coin.
+        return !snake.occupies(cell) || (snake.isTail(cell) && !coins.contains(cell));
+    }
+
+    private boolean isWall(Point cell) {
+        return cell.x < 0 || cell.y < 0 || cell.x >= SIZE || cell.y >= SIZE || walls.contains(cell);
+    }
+
+    private boolean opponentOccupies(int index, Point cell) {
         for (int i = 0; i < snakes.size(); i++) {
-            Snake snake = snakes.get(i);
-            if (!alive[i] || !snake.occupies(cell)) {
-                continue;
-            }
-            // An opponent's body blocks this move. Only your own departing tail is safe.
-            if (i != index || !snake.isTail(cell) || coins.contains(cell)) {
-                return false;
+            if (i != index && alive[i] && snakes.get(i).occupies(cell)) {
+                return true;
             }
         }
-        return true;
+        return false;
     }
 
     private void refillCoins() {

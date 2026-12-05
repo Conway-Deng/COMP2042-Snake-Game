@@ -1,6 +1,8 @@
 package com.comp2042.model;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.awt.Point;
 import java.util.List;
@@ -81,6 +83,55 @@ class ArenaTest {
         Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(15, 15), new Point(3, 0)), new char[]{'D', 'U'},
                 List.of(new Point(3, 2), new Point(2, 0)), null, new Random(1));
         assertEquals('L', arena.chooseRobotTurn(1));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, 15, L", "39, 15, R", "15, 0, U", "15, 39, D"})
+    void robotTurnsBeforeCrossingAnyOuterWall(int x, int y, char heading) {
+        Point head = new Point(x, y);
+        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(28, 28), head),
+                new char[]{'U', heading}, List.of(new Point(20, 20)), null, new Random(1));
+        char turn = arena.chooseRobotTurn(1);
+        assertNotEquals(heading, turn);
+        assertNotEquals(Snake.opposite(heading), turn);
+
+        arena.step('U', false);
+        assertEquals(Snake.nextCell(head, turn), arena.getCells(1).getLast());
+    }
+
+    @Test
+    void robotLeavesTheWallBeforeTakingACoinThatLeadsIntoADeadEnd() {
+        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(0, 1), new Point(2, 0)),
+                new char[]{'L', 'L'}, List.of(new Point(1, 0)), null, new Random(1));
+        char turn = arena.chooseRobotTurn(1);
+        assertEquals('D', turn);
+
+        arena.resolveMoves(new char[]{'D', turn});
+        assertEquals(new Point(2, 1), arena.getCells(1).getLast());
+        assertTrue(arena.getCoins().contains(new Point(1, 0)));
+    }
+
+    @Test
+    void robotLeavesARepeatedRouteEvenWhenItSeemsCloserToACoin() {
+        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(29, 30), new Point(4, 3)),
+                new char[]{'U', 'R'}, List.of(new Point(8, 3)), null, new Random(1));
+        for (char turn : new char[]{'R', 'D', 'L', 'U', 'R', 'D', 'L', 'U'}) {
+            arena.resolveMoves(new char[]{'U', turn});
+        }
+
+        arena.step('U', false);
+        assertEquals(new Point(4, 2), arena.getCells(1).getLast());
+    }
+
+    @Test
+    void aFullyBoxedInRobotDropsCoinsAndTheMatchEnds() {
+        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(0, 1), new Point(0, 0)),
+                new char[]{'L', 'L'}, List.of(new Point(8, 8)), null, new Random(1));
+        arena.step('D', false);
+
+        assertEquals(Arena.Result.WON, arena.getResult());
+        assertTrue(arena.getCells(1).isEmpty());
+        assertTrue(arena.getCoins().contains(new Point(0, 0)));
     }
     @Test
     void bothMapsOfferSafeStartsAndTheIslandsHaveWalls() {
