@@ -30,7 +30,6 @@ public final class ArenaController {
         this.view = view;
         this.stage = stage;
         timer.setCycleCount(Animation.INDEFINITE);
-        view.onMapChange(this::reset);
         stage.setOnHidden(event -> timer.stop());
         reset();
     }
@@ -67,7 +66,7 @@ public final class ArenaController {
 
     private void reset() {
         timer.stop();
-        arena = new Arena(view.getSelectedMap());
+        arena = new Arena();
         lastMove = KeyCode.UP;
         requested = lastMove;
         pullCoin = false;

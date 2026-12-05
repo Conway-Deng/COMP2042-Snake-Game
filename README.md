@@ -17,14 +17,14 @@
 | What to try | What happens |
 |---|---|
 | Classic | Classic Snake on a 20 × 20 board. Left, Up or Down starts movement from the initial position. Collect coins for points and avoid walls, obstacles and your body. Gold gives extra points, rainbow increases speed temporarily, blue permits a temporary border crossing, and silver creates obstacles. |
-| Arena | Choose Open Field or Four Islands on a 40 × 40 board. The 21 × 21 camera keeps P at its centre and fills the area outside the map with black. The outer border and island tiles are solid walls. Steer P against four robots. Coins grow the snake. Any snake can use its body to cut off any rival. Two heads entering the same cell both crash. Eliminated snakes drop coins that any survivor can collect. Pick up M and press M to pull a nearby coin one free square toward you. Robots can use the same magnet. Survive as the last snake to win. |
+| Arena | Enter an open 40 × 40 field. The 21 × 21 camera keeps P at its centre and fills the area outside the map with black. Only the outer border is a wall. Steer P against four robots. Coins grow the snake. Any snake can use its body to cut off any rival. Two heads entering the same cell both crash. Eliminated snakes drop coins that any survivor can collect. Pick up M and press M to pull a nearby coin one free square toward you. Robots can use the same magnet. Survive as the last snake to win. |
 | Controls | Arrow keys steer and reject a direct reversal. P shows a pause message, a valid arrow resumes, Tab retries the current round and Esc returns to the menu. Drag an edge to resize the square game window. Maximize the window or use plus and minus to switch full screen on or off. The board stays centred with square cells. |
 | Coin sound | Set Volume in the menu before starting. Classic pickups play the supplied clip at the chosen level. Zero mutes it. |
 | Restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |
 
 In Arena, the robots look for nearby pickups and prefer a safe route to the magnet. They give longer rivals more space and try to cross in front of shorter rivals when they can safely cut off a route. At equal lengths, robots 1 and 3 are more likely to try an interception, and robots 2 and 4 give an immediate coin higher priority.
 
-Before chasing a pickup, a robot looks up to three moves ahead for an escape. Near an outside wall or an island it can turn left or right. When two routes are equally safe, it avoids cells it has repeatedly visited, helping it break out of short loops. A snake with no legal way out is eliminated under the usual collision rules.
+Before chasing a pickup, a robot looks up to three moves ahead for an escape. Near an outside wall it can turn left or right. When two routes are equally safe, it avoids cells it has repeatedly visited, helping it break out of short loops. A snake with no legal way out is eliminated under the usual collision rules.
 
 The JUnit suite covers score, turn rules, borders, tail rotation, board capacity, coin selection, camera tracking and Arena collisions and steering. The pull request workflow compiles the project, runs tests and generates Javadoc on Windows and Ubuntu.
 
@@ -43,7 +43,6 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | Class or test file | Purpose |
 |---|---|
 | `model/Arena.java` | Moves participants together, resolves crashes and places coins. |
-| `model/ArenaMap.java` | Defines the open arena and the fixed island walls. |
 | `controller/ArenaController.java` | Starts and retries matches and handles keyboard input. |
 | `view/ArenaView.java` | Draws the area around the player, the world boundary, pickups and match controls. |
 | `view/BoardPane.java` | Fits the Classic and Arena canvases to the available space. |

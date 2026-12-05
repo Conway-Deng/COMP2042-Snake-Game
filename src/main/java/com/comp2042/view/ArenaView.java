@@ -1,13 +1,11 @@
 package com.comp2042.view;
 
 import com.comp2042.model.Arena;
-import com.comp2042.model.ArenaMap;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
@@ -27,7 +25,6 @@ public final class ArenaView extends BorderPane {
     private final Canvas board = new Canvas(VISIBLE_CELLS * CELL, VISIBLE_CELLS * CELL);
     private final Label status = new Label();
     private final Label hint = new Label();
-    private final ComboBox<ArenaMap> maps = new ComboBox<>();
     private final BoardPane boardPane = new BoardPane(board, this::redrawBoard);
     private Arena displayedArena;
 
@@ -41,32 +38,16 @@ public final class ArenaView extends BorderPane {
         hint.setTextFill(Color.web("#d9e1ec"));
         Label controls = new Label("Arrows: steer   |   M: magnet   |   P: pause   |   Tab: retry   |   Esc: menu");
         controls.setTextFill(Color.web("#d9e1ec"));
-        maps.getItems().setAll(ArenaMap.values());
-        maps.setValue(ArenaMap.OPEN_FIELD);
-        maps.setAccessibleText("Arena map. Changing the map restarts the round.");
         for (Label label : List.of(status, hint, controls)) {
             label.setMinWidth(0);
             label.setWrapText(true);
             label.setTextAlignment(TextAlignment.CENTER);
         }
-        VBox header = new VBox(6, status, maps, hint, controls);
+        VBox header = new VBox(6, status, hint, controls);
         header.setAlignment(Pos.CENTER);
         header.setPadding(new Insets(10, 10, 0, 10));
         setTop(header);
         setCenter(boardPane);
-    }
-
-    /** @return the selected layout */
-    public ArenaMap getSelectedMap() {
-        return maps.getValue();
-    }
-
-    /**
-     * Registers the action that restarts the match on the selected map.
-     * @param action reset callback supplied by the controller
-     */
-    public void onMapChange(Runnable action) {
-        maps.setOnAction(event -> action.run());
     }
 
     /**
@@ -111,10 +92,6 @@ public final class ArenaView extends BorderPane {
         gc.setStroke(Color.web("#92543b"));
         gc.setLineWidth(4);
         gc.strokeRect(2, 2, Arena.SIZE * CELL - 4, Arena.SIZE * CELL - 4);
-        gc.setFill(Color.web("#344052"));
-        for (Point wall : arena.getWalls()) {
-            gc.fillRect(wall.x * CELL, wall.y * CELL, CELL, CELL);
-        }
         gc.setFill(Color.web("#b47500"));
         for (Point coin : arena.getCoins()) {
             gc.fillOval(coin.x * CELL + 5, coin.y * CELL + 5, CELL - 10, CELL - 10);

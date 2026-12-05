@@ -15,7 +15,7 @@ class ArenaTest {
 
     @Test
     void fiveSnakesAndFourteenCoinsStartOnDifferentCells() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD);
+        Arena arena = new Arena();
         assertEquals(5, arena.getSurvivors());
         List<Point> occupied = new java.util.ArrayList<>();
         for (int i = 0; i < arena.getParticipantCount(); i++) {
@@ -32,7 +32,7 @@ class ArenaTest {
 
     @Test
     void headsAimingAtTheSameCoinBothCrash() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(3, 5), new Point(5, 5)), new char[]{'R', 'L'},
+        Arena arena = new Arena(List.of(new Point(3, 5), new Point(5, 5)), new char[]{'R', 'L'},
                 List.of(new Point(4, 5), new Point(16, 16)), null, new Random(1));
         arena.resolveMoves(new char[]{'R', 'L'});
         assertEquals(Arena.Result.DRAW, arena.getResult());
@@ -42,7 +42,7 @@ class ArenaTest {
 
     @Test
     void hittingAnOpponentsBodyLosesEvenIfTheyHaveMovedInTheSameTick() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(5, 6), new Point(6, 5)), new char[]{'U', 'R'},
+        Arena arena = new Arena(List.of(new Point(5, 6), new Point(6, 5)), new char[]{'U', 'R'},
                 List.of(new Point(10, 10), new Point(12, 12)), null, new Random(1));
         arena.resolveMoves(new char[]{'U', 'R'});
         assertEquals(Arena.Result.LOST, arena.getResult());
@@ -51,7 +51,7 @@ class ArenaTest {
 
     @Test
     void playerWinsWhenTheFinalRobotHitsTheWall() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(10, 10), new Point(Arena.SIZE - 1, 5)), new char[]{'U', 'R'},
+        Arena arena = new Arena(List.of(new Point(10, 10), new Point(Arena.SIZE - 1, 5)), new char[]{'U', 'R'},
                 List.of(new Point(0, 0), new Point(2, 2)), null, new Random(1));
         arena.resolveMoves(new char[]{'U', 'R'});
         assertEquals(Arena.Result.WON, arena.getResult());
@@ -59,7 +59,7 @@ class ArenaTest {
 
     @Test
     void aRobotAndPlayerCanGrowFromDifferentCoinsOnTheSameTick() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(3, 5), new Point(15, 5)), new char[]{'R', 'L'},
+        Arena arena = new Arena(List.of(new Point(3, 5), new Point(15, 5)), new char[]{'R', 'L'},
                 List.of(new Point(4, 5), new Point(14, 5)), null, new Random(1));
         arena.resolveMoves(new char[]{'R', 'L'});
         assertEquals(3, arena.getCells(0).size());
@@ -71,7 +71,7 @@ class ArenaTest {
 
     @Test
     void robotFavorsTheNearestCoinWhenItsRouteIsClear() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(15, 15), new Point(5, 5)), new char[]{'D', 'R'},
+        Arena arena = new Arena(List.of(new Point(15, 15), new Point(5, 5)), new char[]{'D', 'R'},
                 List.of(new Point(5, 4), new Point(10, 5)), null, new Random(1));
         assertEquals('U', arena.chooseRobotTurn(1));
         arena.step('D', false);
@@ -80,7 +80,7 @@ class ArenaTest {
 
     @Test
     void robotTurnsAwayFromTheWallEvenWhenTheCoinIsBehindIt() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(15, 15), new Point(3, 0)), new char[]{'D', 'U'},
+        Arena arena = new Arena(List.of(new Point(15, 15), new Point(3, 0)), new char[]{'D', 'U'},
                 List.of(new Point(3, 2), new Point(2, 0)), null, new Random(1));
         assertEquals('L', arena.chooseRobotTurn(1));
     }
@@ -89,7 +89,7 @@ class ArenaTest {
     @CsvSource({"0, 15, L", "39, 15, R", "15, 0, U", "15, 39, D"})
     void robotTurnsBeforeCrossingAnyOuterWall(int x, int y, char heading) {
         Point head = new Point(x, y);
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(28, 28), head),
+        Arena arena = new Arena(List.of(new Point(28, 28), head),
                 new char[]{'U', heading}, List.of(new Point(20, 20)), null, new Random(1));
         char turn = arena.chooseRobotTurn(1);
         assertNotEquals(heading, turn);
@@ -101,7 +101,7 @@ class ArenaTest {
 
     @Test
     void robotLeavesTheWallBeforeTakingACoinThatLeadsIntoADeadEnd() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(0, 1), new Point(2, 0)),
+        Arena arena = new Arena(List.of(new Point(0, 1), new Point(2, 0)),
                 new char[]{'L', 'L'}, List.of(new Point(1, 0)), null, new Random(1));
         char turn = arena.chooseRobotTurn(1);
         assertEquals('D', turn);
@@ -113,7 +113,7 @@ class ArenaTest {
 
     @Test
     void robotLeavesARepeatedRouteEvenWhenItSeemsCloserToACoin() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(29, 30), new Point(4, 3)),
+        Arena arena = new Arena(List.of(new Point(29, 30), new Point(4, 3)),
                 new char[]{'U', 'R'}, List.of(new Point(8, 3)), null, new Random(1));
         for (char turn : new char[]{'R', 'D', 'L', 'U', 'R', 'D', 'L', 'U'}) {
             arena.resolveMoves(new char[]{'U', turn});
@@ -125,7 +125,7 @@ class ArenaTest {
 
     @Test
     void aFullyBoxedInRobotDropsCoinsAndTheMatchEnds() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(0, 1), new Point(0, 0)),
+        Arena arena = new Arena(List.of(new Point(0, 1), new Point(0, 0)),
                 new char[]{'L', 'L'}, List.of(new Point(8, 8)), null, new Random(1));
         arena.step('D', false);
 
@@ -134,30 +134,11 @@ class ArenaTest {
         assertTrue(arena.getCoins().contains(new Point(0, 0)));
     }
     @Test
-    void bothMapsOfferSafeStartsAndTheIslandsHaveWalls() {
-        Arena field = new Arena(ArenaMap.OPEN_FIELD);
-        Arena islands = new Arena(ArenaMap.FOUR_ISLANDS);
-        assertTrue(field.getWalls().isEmpty());
-        assertEquals(24, islands.getWalls().size());
-        for (int i = 0; i < islands.getParticipantCount(); i++) {
-            for (Point cell : islands.getCells(i)) {
-                assertFalse(islands.getWalls().contains(cell));
-            }
-        }
-        for (Point coin : islands.getCoins()) {
-            assertFalse(islands.getWalls().contains(coin));
-        }
+    void arenaHasNoInternalBarriers() {
+        Arena arena = new Arena();
+        assertTrue(arena.getWalls().isEmpty());
     }
 
-    @Test
-    void theRobotAvoidsAWallInTheMiddleOfTheBoard() {
-        Arena arena = new Arena(ArenaMap.FOUR_ISLANDS,
-                List.of(new Point(24, 25), new Point(11, 12)), new char[]{'U', 'R'},
-                List.of(new Point(14, 12), new Point(2, 5)), null, new Random(1));
-        assertNotEquals('R', arena.chooseRobotTurn(1));
-        arena.step('U', false);
-        assertEquals(2, arena.getSurvivors());
-    }
     @Test
     void robotCrossesAheadOfAnOpponentInsteadOfTakingTheNearestCoin() {
         Arena arena = attackSetup();
@@ -180,7 +161,7 @@ class ArenaTest {
 
     @Test
     void robotGivesUpAContestedCoinToAvoidAHeadOnCrash() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(2, 5), new Point(4, 5)), new char[]{'R', 'L'},
+        Arena arena = new Arena(List.of(new Point(2, 5), new Point(4, 5)), new char[]{'R', 'L'},
                 List.of(new Point(3, 5), new Point(4, 3)), null, new Random(1));
         assertEquals('U', arena.chooseRobotTurn(1));
         arena.step('R', false);
@@ -190,8 +171,7 @@ class ArenaTest {
 
     @Test
     void aRobotCanTargetAnotherRobotRatherThanTheDistantPlayer() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
-                List.of(new Point(30, 30), new Point(4, 3), new Point(2, 4)), new char[]{'U', 'D', 'R'},
+        Arena arena = new Arena(List.of(new Point(30, 30), new Point(4, 3), new Point(2, 4)), new char[]{'U', 'D', 'R'},
                 List.of(new Point(5, 3), new Point(10, 10)), null, new Random(1));
         char interception = arena.chooseRobotTurn(1);
         assertEquals('D', interception);
@@ -207,24 +187,21 @@ class ArenaTest {
 
     @Test
     void foragerTakesASafeCoinWhileHunterWouldCutOffTheRival() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
-                List.of(new Point(2, 4), new Point(30, 30), new Point(4, 3)), new char[]{'R', 'U', 'D'},
+        Arena arena = new Arena(List.of(new Point(2, 4), new Point(30, 30), new Point(4, 3)), new char[]{'R', 'U', 'D'},
                 List.of(new Point(5, 3), new Point(10, 10)), null, new Random(1));
         assertEquals('R', arena.chooseRobotTurn(2));
     }
 
     @Test
     void robotDoesNotTurnTowardAnUnseenCoin() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
-                List.of(new Point(30, 30), new Point(10, 10)), new char[]{'U', 'U'},
+        Arena arena = new Arena(List.of(new Point(30, 30), new Point(10, 10)), new char[]{'U', 'U'},
                 List.of(new Point(21, 10), new Point(30, 25)), null, new Random(1));
         assertEquals('U', arena.chooseRobotTurn(1));
     }
 
     @Test
     void robotTakesANearbyMagnetBeforeAnAdjacentCoin() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
-                List.of(new Point(30, 30), new Point(10, 10)), new char[]{'U', 'R'},
+        Arena arena = new Arena(List.of(new Point(30, 30), new Point(10, 10)), new char[]{'U', 'R'},
                 List.of(new Point(10, 9), new Point(30, 25)), new Point(12, 10), new Random(1));
         arena.step('U', false);
         assertEquals(new Point(11, 10), arena.getCells(1).getLast());
@@ -235,8 +212,7 @@ class ArenaTest {
 
     @Test
     void coinSeekingRobotCutsOffASmallerRivalInsteadOfTakingACoin() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
-                List.of(new Point(1, 4), new Point(30, 30), new Point(5, 3)), new char[]{'R', 'U', 'L'},
+        Arena arena = new Arena(List.of(new Point(1, 4), new Point(30, 30), new Point(5, 3)), new char[]{'R', 'U', 'L'},
                 List.of(new Point(4, 3), new Point(3, 3)), null, new Random(1));
         arena.resolveMoves(new char[]{'R', 'U', 'L'});
         assertEquals(3, arena.getCells(2).size());
@@ -246,8 +222,7 @@ class ArenaTest {
 
     @Test
     void robotLeavesTheCoinAndMagnetWhenALongerRivalIsClose() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
-                List.of(new Point(1, 4), new Point(5, 3)), new char[]{'R', 'L'},
+        Arena arena = new Arena(List.of(new Point(1, 4), new Point(5, 3)), new char[]{'R', 'L'},
                 List.of(new Point(2, 4), new Point(3, 3)), new Point(4, 4), new Random(1));
         arena.resolveMoves(new char[]{'R', 'L'});
         assertEquals(3, arena.getCells(0).size());
@@ -257,8 +232,7 @@ class ArenaTest {
 
     @Test
     void cameraCanKeepTheLastPlayerPositionAfterACrash() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
-                List.of(new Point(0, 5), new Point(20, 20)), new char[]{'L', 'U'},
+        Arena arena = new Arena(List.of(new Point(0, 5), new Point(20, 20)), new char[]{'L', 'U'},
                 List.of(new Point(2, 8), new Point(18, 18)), null, new Random(1));
         arena.resolveMoves(new char[]{'L', 'U'});
         assertEquals(Arena.Result.LOST, arena.getResult());
@@ -266,12 +240,12 @@ class ArenaTest {
     }
 
     private Arena attackSetup() {
-        return new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(2, 4), new Point(4, 3)), new char[]{'R', 'D'},
+        return new Arena(List.of(new Point(2, 4), new Point(4, 3)), new char[]{'R', 'D'},
                 List.of(new Point(5, 3), new Point(10, 10)), null, new Random(1));
     }
     @Test
     void playerCanPullACoinAwayFromARobotBeforeItMoves() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(3, 5), new Point(8, 5)), new char[]{'R', 'L'},
+        Arena arena = new Arena(List.of(new Point(3, 5), new Point(8, 5)), new char[]{'R', 'L'},
                 List.of(new Point(6, 5), new Point(16, 16)), new Point(4, 5), new Random(1));
         arena.resolveMoves(new char[]{'R', 'L'});
         assertEquals(0, arena.getMagnetOwner());
@@ -283,7 +257,7 @@ class ArenaTest {
 
     @Test
     void robotCanPickUpAndPullTheSamePowerUpOnThePlayer() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(8, 5), new Point(3, 5)), new char[]{'L', 'R'},
+        Arena arena = new Arena(List.of(new Point(8, 5), new Point(3, 5)), new char[]{'L', 'R'},
                 List.of(new Point(6, 5), new Point(16, 16)), new Point(4, 5), new Random(1));
         arena.resolveMoves(new char[]{'L', 'R'});
         assertEquals(1, arena.getMagnetOwner());
@@ -295,7 +269,7 @@ class ArenaTest {
 
     @Test
     void aPullWithNoCoinInRangeKeepsTheCharge() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD, List.of(new Point(3, 5), new Point(18, 5)), new char[]{'R', 'L'},
+        Arena arena = new Arena(List.of(new Point(3, 5), new Point(18, 5)), new char[]{'R', 'L'},
                 List.of(new Point(12, 10), new Point(16, 16)), new Point(4, 5), new Random(1));
         arena.resolveMoves(new char[]{'R', 'L'});
         arena.step('R', true);
@@ -305,8 +279,7 @@ class ArenaTest {
 
     @Test
     void aRobotDiesOnThePlayersTailAndItsCoinsCanBeCollected() {
-        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
-                List.of(new Point(6, 6), new Point(5, 5), new Point(20, 20)),
+        Arena arena = new Arena(List.of(new Point(6, 6), new Point(5, 5), new Point(20, 20)),
                 new char[]{'R', 'D', 'U'}, List.of(new Point(16, 16), new Point(17, 17)),
                 null, new Random(1));
 
