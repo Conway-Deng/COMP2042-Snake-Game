@@ -23,12 +23,55 @@ public class Snake {
      * @param obstacle the obstacle positions used for collision checks
      */
     public Snake(int x, int y, boolean noBorder, Obstacle obstacle) {
+        this(x, y, noBorder, obstacle, new Point(x / 2, y / 2), 'L');
+    }
+
+    Snake(int x, int y, boolean noBorder, Obstacle obstacle, Point start, char heading) {
         this.obstacle = obstacle;
         this.noBorder = noBorder;
-        this.head.setLocation(x / 2, y / 2);
-        this.body.add(new Point(x / 2 + 1, y / 2));
+        this.head.setLocation(start);
+        this.body.add(nextCell(start, opposite(heading)));
         this.gx = x;
         this.gy = y;
+        this.snakeDir = angle(heading);
+    }
+
+    static Point nextCell(Point from, char direction) {
+        return switch (direction) {
+            case 'U' -> new Point(from.x, from.y - 1);
+            case 'D' -> new Point(from.x, from.y + 1);
+            case 'L' -> new Point(from.x - 1, from.y);
+            case 'R' -> new Point(from.x + 1, from.y);
+            default -> throw new IllegalArgumentException("Unknown direction");
+        };
+    }
+
+    static char opposite(char direction) {
+        return switch (direction) {
+            case 'U' -> 'D';
+            case 'D' -> 'U';
+            case 'L' -> 'R';
+            case 'R' -> 'L';
+            default -> throw new IllegalArgumentException("Unknown direction");
+        };
+    }
+
+    private static int angle(char direction) {
+        return switch (direction) {
+            case 'U' -> 0;
+            case 'D' -> 180;
+            case 'L' -> 270;
+            case 'R' -> 90;
+            default -> throw new IllegalArgumentException("Unknown direction");
+        };
+    }
+
+    boolean occupies(Point cell) {
+        return head.equals(cell) || body.contains(cell);
+    }
+
+    boolean isTail(Point cell) {
+        return body.getFirst().equals(cell);
     }
 
     /**
@@ -40,14 +83,8 @@ public class Snake {
         if (dead) {
             return;
         }
-        Point next = new Point(head);
-        switch (dir) {
-            case 'U' -> { snakeDir = 0; next.translate(0, -1); }
-            case 'D' -> { snakeDir = 180; next.translate(0, 1); }
-            case 'L' -> { snakeDir = 270; next.translate(-1, 0); }
-            case 'R' -> { snakeDir = 90; next.translate(1, 0); }
-            default -> throw new IllegalArgumentException("Unknown direction");
-        }
+        Point next = nextCell(head, dir);
+        snakeDir = angle(dir);
         if (outsideBoard(next)) {
             if (!ignoreBorders && !noBorder) {
                 dead = true;
@@ -99,10 +136,19 @@ public class Snake {
      * @return true if the snake collected the coin
      */
     public boolean ateCoin(Coin coin) {
-        if (!head.equals(coin.getPos())) {
+        boolean collected = coin != null && head.equals(coin.getPos());
+        finishMove(collected);
+        return collected;
+    }
+
+    /**
+     * Updates the tail after a successful move.
+     * @param grows whether the move collected food
+     */
+    public void finishMove(boolean grows) {
+        if (!grows) {
             body.remove(0);
         }
-        return head.equals(coin.getPos());
     }
 
     /**
