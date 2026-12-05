@@ -24,6 +24,8 @@
 
 In Arena, the robots look for nearby pickups and prefer a safe route to the magnet. They give longer rivals more space and try to cross in front of shorter rivals when they can safely cut off a route. At equal lengths, robots 1 and 3 are more likely to try an interception, and robots 2 and 4 give an immediate coin higher priority.
 
+Before chasing a pickup, a robot looks up to three moves ahead for an escape. Near an outside wall or an island it can turn left or right. When two routes are equally safe, it avoids cells it has repeatedly visited, helping it break out of short loops. A snake with no legal way out is eliminated under the usual collision rules.
+
 The JUnit suite covers score, turn rules, borders, tail rotation, board capacity, coin selection, camera tracking and Arena collisions and steering. The pull request workflow compiles the project, runs tests and generates Javadoc on Windows and Ubuntu.
 
 ## Implemented but Not Working Properly
@@ -83,3 +85,4 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 - Holding the current arrow used to consume the turn for that tick. The controller now reserves it for a direction change. An opposite arrow is ignored while waiting to start or resume.
 - A Windows-generated source ZIP gave the Unix wrapper Windows line endings. The shell rejected the script before Maven started. Git now exports the Unix script and wrapper properties with LF and the Windows command file with CRLF.
 - The drawing method now rotates the canvas and draws each sprite directly, avoiding a separate image snapshot for each segment.
+- A robot could chase a coin into a corner with no way out two moves later, or keep circling the same cells. Three-move lookahead and recent head positions address those cases. Fixed-board tests verify turns at all four edges, leaving a dead end early and breaking a repeated route.
