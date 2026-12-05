@@ -19,6 +19,7 @@ public final class ArenaController {
     private Arena arena;
     private KeyCode lastMove;
     private KeyCode requested;
+    private boolean pullCoin;
 
     /**
      * Prepares the first arena match and stops its clock when the window closes.
@@ -48,6 +49,9 @@ public final class ArenaController {
         } else if (key == KeyCode.P && timer.getStatus() == Animation.Status.RUNNING) {
             timer.pause();
             view.render(arena, "Paused. Press an arrow to resume.");
+        } else if (key == KeyCode.M && timer.getStatus() == Animation.Status.RUNNING
+                && arena.getMagnetOwner() == 0) {
+            pullCoin = true;
         } else if (key.isArrowKey() && arena.getResult() == Arena.Result.PLAYING) {
             KeyCode next = GameController.directionAfterPress(lastMove, requested, key);
             if (next != null) {
@@ -62,6 +66,7 @@ public final class ArenaController {
         arena = new Arena(view.getSelectedMap());
         lastMove = KeyCode.UP;
         requested = lastMove;
+        pullCoin = false;
         view.render(arena, "You are P. Press Up, Left or Right to start.");
         view.requestFocus();
     }
@@ -74,11 +79,12 @@ public final class ArenaController {
             case RIGHT -> 'R';
             default -> throw new IllegalStateException("Expected an arrow key");
         };
-        arena.step(direction);
+        arena.step(direction, pullCoin);
+        pullCoin = false;
         lastMove = requested;
         Arena.Result result = arena.getResult();
         view.render(arena, switch (result) {
-            case PLAYING -> "Grow with coins and be the last snake alive.";
+            case PLAYING -> "Use your body to block rivals. Eat the coins they drop.";
             case WON -> "You win! Every rival crashed.";
             case LOST -> "You crashed. Press Tab to try again.";
             case DRAW -> "Draw. All remaining snakes crashed together.";
