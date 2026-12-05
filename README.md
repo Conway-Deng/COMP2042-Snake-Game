@@ -17,7 +17,7 @@
 | What to try | What happens |
 |---|---|
 | Classic | Classic Snake on a 20 × 20 board. Left, Up or Down starts movement from the initial position. Collect coins for points and avoid walls, obstacles and your body. Gold gives extra points, rainbow increases speed temporarily, blue permits a temporary border crossing, and silver creates obstacles. |
-| Arena | Choose Open Field or Four Islands on a 30 × 30 board. Steer P against four robots. Coins grow the snake. Survive as the last snake to win. |
+| Arena | Choose Open Field or Four Islands on a 30 × 30 board. Steer P against four robots. Coins grow the snake. Robots look for safe ways to cut off other snakes and otherwise chase food. Survive as the last snake to win. |
 | Controls | Arrow keys steer and reject a direct reversal. P shows a pause message, a valid arrow resumes, Tab retries the current round and Esc returns to the menu. Plus and minus switch display size. |
 | Coin sound | Set Volume in the menu before starting. Each successful pickup plays the supplied clip at the chosen level. Zero mutes it. |
 | Restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |

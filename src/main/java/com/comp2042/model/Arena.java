@@ -80,26 +80,64 @@ public final class Arena {
         resolveMoves(chosen);
     }
 
-    // A robot can compare four cells instead of searching the whole moving board.
+    // Both the shortlist and the straight-line prediction use only the visible board.
     char chooseRobotTurn(int index) {
-        Snake snake = snakes.get(index);
-        char best = headings[index];
-        int shortest = Integer.MAX_VALUE;
+        Point head = snakes.get(index).getHead();
+        List<Point> rivalNextCells = new ArrayList<>();
+        List<Point> interceptCells = new ArrayList<>();
+        for (int i = 0; i < snakes.size(); i++) {
+            if (i != index && alive[i]) {
+                Point next = Snake.nextCell(snakes.get(i).getHead(), headings[i]);
+                if (canEnter(i, next)) {
+                    rivalNextCells.add(next);
+                    interceptCells.add(Snake.nextCell(next, headings[i]));
+                }
+            }
+        }
+
+        char bestDirection = headings[index];
+        int bestSafety = -1;
+        boolean bestBlocks = false;
+        int bestDistance = Integer.MAX_VALUE;
         for (char direction : DIRECTIONS) {
             if (direction == Snake.opposite(headings[index])) {
                 continue;
             }
-            Point next = Snake.nextCell(snake.getHead(), direction);
+            Point next = Snake.nextCell(head, direction);
             if (!canEnter(index, next)) {
                 continue;
             }
+
+            int safety;
+            if (rivalNextCells.contains(next)) {
+                safety = 0;
+            } else {
+                safety = hasExitAfterTurn(index, next, direction, rivalNextCells) ? 2 : 1;
+            }
+            boolean blocks = safety == 2 && interceptCells.contains(next);
             int distance = distanceToCoin(next);
-            if (distance < shortest || (distance == shortest && direction == headings[index])) {
-                shortest = distance;
-                best = direction;
+            boolean closer = distance < bestDistance || (distance == bestDistance && direction == headings[index]);
+            if (safety > bestSafety || (safety == bestSafety
+                    && (blocks && !bestBlocks || blocks == bestBlocks && closer))) {
+                bestDirection = direction;
+                bestSafety = safety;
+                bestBlocks = blocks;
+                bestDistance = distance;
             }
         }
-        return best;
+        return bestDirection;
+    }
+
+    private boolean hasExitAfterTurn(int index, Point next, char heading, List<Point> rivalNextCells) {
+        for (char direction : DIRECTIONS) {
+            if (direction != Snake.opposite(heading)) {
+                Point exit = Snake.nextCell(next, direction);
+                if (canEnter(index, exit) && !rivalNextCells.contains(exit)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private int distanceToCoin(Point from) {
