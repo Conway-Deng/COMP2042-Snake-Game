@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ArenaTest {
 
     @Test
-    void fiveSnakesAndEightCoinsStartOnDifferentCells() {
+    void fiveSnakesAndFourteenCoinsStartOnDifferentCells() {
         Arena arena = new Arena(ArenaMap.OPEN_FIELD);
         assertEquals(5, arena.getSurvivors());
         List<Point> occupied = new java.util.ArrayList<>();
@@ -22,7 +22,7 @@ class ArenaTest {
                 occupied.add(cell);
             }
         }
-        assertEquals(8, arena.getCoins().size());
+        assertEquals(14, arena.getCoins().size());
         for (Point coin : arena.getCoins()) {
             assertFalse(occupied.contains(coin));
         }
@@ -101,8 +101,8 @@ class ArenaTest {
     @Test
     void theRobotAvoidsAWallInTheMiddleOfTheBoard() {
         Arena arena = new Arena(ArenaMap.FOUR_ISLANDS,
-                List.of(new Point(24, 25), new Point(8, 10)), new char[]{'U', 'R'},
-                List.of(new Point(11, 10), new Point(2, 5)), null, new Random(1));
+                List.of(new Point(24, 25), new Point(11, 12)), new char[]{'U', 'R'},
+                List.of(new Point(14, 12), new Point(2, 5)), null, new Random(1));
         assertNotEquals('R', arena.chooseRobotTurn(1));
         arena.step('U', false);
         assertEquals(2, arena.getSurvivors());
@@ -135,6 +135,83 @@ class ArenaTest {
         arena.step('R', false);
         assertEquals(2, arena.getSurvivors());
         assertEquals(3, arena.getCells(0).size());
+    }
+
+    @Test
+    void aRobotCanTargetAnotherRobotRatherThanTheDistantPlayer() {
+        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
+                List.of(new Point(30, 30), new Point(4, 3), new Point(2, 4)), new char[]{'U', 'D', 'R'},
+                List.of(new Point(5, 3), new Point(10, 10)), null, new Random(1));
+        char interception = arena.chooseRobotTurn(1);
+        assertEquals('D', interception);
+        arena.resolveMoves(new char[]{'U', interception, 'R'});
+        arena.resolveMoves(new char[]{'U', 'D', 'R'});
+
+        assertTrue(arena.getCells(2).isEmpty());
+        assertEquals(new Point(30, 28), arena.getPlayerHead());
+        assertEquals(2, arena.getSurvivors());
+        assertEquals(Arena.Result.PLAYING, arena.getResult());
+        assertTrue(arena.getCoins().contains(new Point(3, 4)));
+    }
+
+    @Test
+    void foragerTakesASafeCoinWhileHunterWouldCutOffTheRival() {
+        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
+                List.of(new Point(2, 4), new Point(30, 30), new Point(4, 3)), new char[]{'R', 'U', 'D'},
+                List.of(new Point(5, 3), new Point(10, 10)), null, new Random(1));
+        assertEquals('R', arena.chooseRobotTurn(2));
+    }
+
+    @Test
+    void robotDoesNotTurnTowardAnUnseenCoin() {
+        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
+                List.of(new Point(30, 30), new Point(10, 10)), new char[]{'U', 'U'},
+                List.of(new Point(21, 10), new Point(30, 25)), null, new Random(1));
+        assertEquals('U', arena.chooseRobotTurn(1));
+    }
+
+    @Test
+    void robotTakesANearbyMagnetBeforeAnAdjacentCoin() {
+        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
+                List.of(new Point(30, 30), new Point(10, 10)), new char[]{'U', 'R'},
+                List.of(new Point(10, 9), new Point(30, 25)), new Point(12, 10), new Random(1));
+        arena.step('U', false);
+        assertEquals(new Point(11, 10), arena.getCells(1).getLast());
+        arena.step('U', false);
+        assertEquals(1, arena.getMagnetOwner());
+        assertTrue(arena.getCoins().contains(new Point(10, 9)));
+    }
+
+    @Test
+    void coinSeekingRobotCutsOffASmallerRivalInsteadOfTakingACoin() {
+        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
+                List.of(new Point(1, 4), new Point(30, 30), new Point(5, 3)), new char[]{'R', 'U', 'L'},
+                List.of(new Point(4, 3), new Point(3, 3)), null, new Random(1));
+        arena.resolveMoves(new char[]{'R', 'U', 'L'});
+        assertEquals(3, arena.getCells(2).size());
+        assertEquals(2, arena.getCells(0).size());
+        assertEquals('D', arena.chooseRobotTurn(2));
+    }
+
+    @Test
+    void robotLeavesTheCoinAndMagnetWhenALongerRivalIsClose() {
+        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
+                List.of(new Point(1, 4), new Point(5, 3)), new char[]{'R', 'L'},
+                List.of(new Point(2, 4), new Point(3, 3)), new Point(4, 4), new Random(1));
+        arena.resolveMoves(new char[]{'R', 'L'});
+        assertEquals(3, arena.getCells(0).size());
+        assertEquals(2, arena.getCells(1).size());
+        assertEquals('U', arena.chooseRobotTurn(1));
+    }
+
+    @Test
+    void cameraCanKeepTheLastPlayerPositionAfterACrash() {
+        Arena arena = new Arena(ArenaMap.OPEN_FIELD,
+                List.of(new Point(0, 5), new Point(20, 20)), new char[]{'L', 'U'},
+                List.of(new Point(2, 8), new Point(18, 18)), null, new Random(1));
+        arena.resolveMoves(new char[]{'L', 'U'});
+        assertEquals(Arena.Result.LOST, arena.getResult());
+        assertEquals(new Point(0, 5), arena.getPlayerHead());
     }
 
     private Arena attackSetup() {

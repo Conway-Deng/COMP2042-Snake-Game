@@ -20,10 +20,11 @@ import java.util.List;
 
 /** Draws the arena and shows match progress without changing game state. */
 public final class ArenaView extends BorderPane {
-    private static final int CELL = 17;
+    private static final int CELL = 25;
+    private static final int VISIBLE_CELLS = 21;
     private static final Color[] SNAKE_COLORS = {Color.web("#47bd9b"), Color.web("#f4a261"),
             Color.web("#a791e4"), Color.web("#ec6f87"), Color.web("#70aaf0")};
-    private final Canvas board = new Canvas(Arena.SIZE * CELL, Arena.SIZE * CELL);
+    private final Canvas board = new Canvas(VISIBLE_CELLS * CELL, VISIBLE_CELLS * CELL);
     private final Label status = new Label();
     private final Label hint = new Label();
     private final ComboBox<ArenaMap> maps = new ComboBox<>();
@@ -32,7 +33,7 @@ public final class ArenaView extends BorderPane {
 
     /** Builds the board and the replay controls shown above it. */
     public ArenaView() {
-        boardPane.setGridSize(Arena.SIZE, Arena.SIZE, CELL);
+        boardPane.setGridSize(VISIBLE_CELLS, VISIBLE_CELLS, CELL);
         setFocusTraversable(true);
         setStyle("-fx-background-color: #182333;");
         status.setTextFill(Color.WHITE);
@@ -82,6 +83,10 @@ public final class ArenaView extends BorderPane {
         redrawBoard();
     }
 
+    static int viewportStart(int coordinate) {
+        return coordinate - VISIBLE_CELLS / 2;
+    }
+
     private void redrawBoard() {
         Arena arena = displayedArena;
         double scale = boardPane.getCellSize() / CELL;
@@ -90,12 +95,22 @@ public final class ArenaView extends BorderPane {
         }
         GraphicsContext gc = board.getGraphicsContext2D();
         gc.setTransform(scale, 0, 0, scale, 0, 0);
-        for (int y = 0; y < Arena.SIZE; y++) {
-            for (int x = 0; x < Arena.SIZE; x++) {
+        gc.setFill(Color.BLACK);
+        gc.fillRect(0, 0, VISIBLE_CELLS * CELL, VISIBLE_CELLS * CELL);
+        Point focus = arena.getPlayerHead();
+        int left = viewportStart(focus.x);
+        int top = viewportStart(focus.y);
+        gc.translate(-left * CELL, -top * CELL);
+        for (int y = Math.max(0, top); y < Math.min(Arena.SIZE, top + VISIBLE_CELLS); y++) {
+            for (int x = Math.max(0, left); x < Math.min(Arena.SIZE, left + VISIBLE_CELLS); x++) {
                 gc.setFill((x + y) % 2 == 0 ? Color.web("#eef0e0") : Color.web("#dce1ca"));
                 gc.fillRect(x * CELL, y * CELL, CELL, CELL);
             }
         }
+        // Draw the world edge in world coordinates. A camera edge is not a wall.
+        gc.setStroke(Color.web("#92543b"));
+        gc.setLineWidth(4);
+        gc.strokeRect(2, 2, Arena.SIZE * CELL - 4, Arena.SIZE * CELL - 4);
         gc.setFill(Color.web("#344052"));
         for (Point wall : arena.getWalls()) {
             gc.fillRect(wall.x * CELL, wall.y * CELL, CELL, CELL);
