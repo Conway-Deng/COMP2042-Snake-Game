@@ -10,6 +10,8 @@ public final class Arena {
     /** Width and height of the arena in cells. */
     public static final int SIZE = 30;
     private static final int STARTING_COINS = 8;
+    private static final int MAGNET_RANGE = 3;
+    private static final int MAGNET_DELAY = 16;
     private static final char[] DIRECTIONS = {'U', 'D', 'L', 'R'};
     private final List<Snake> snakes = new ArrayList<>();
     private final List<Point> coins = new ArrayList<>();
@@ -19,6 +21,9 @@ public final class Arena {
     private final int coinTarget;
     private final Obstacle walls;
     private int survivors;
+    private Point magnetOnBoard;
+    private int magnetOwner = -1;
+    private int movesUntilMagnet = MAGNET_DELAY;
 
     /** Describes the result relative to the player. */
     public enum Result {
@@ -39,10 +44,10 @@ public final class Arena {
     public Arena(ArenaMap map) {
         this(map, List.of(new Point(15, 24), new Point(5, 5), new Point(24, 5),
                 new Point(5, 24), new Point(24, 24)), new char[]{'U', 'R', 'D', 'U', 'L'},
-                List.of(), new Random());
+                List.of(), null, new Random());
     }
 
-    Arena(ArenaMap map, List<Point> starts, char[] headings, List<Point> initialCoins, Random random) {
+    Arena(ArenaMap map, List<Point> starts, char[] headings, List<Point> initialCoins, Point initialMagnet, Random random) {
         this.headings = headings.clone();
         this.random = random;
         coinTarget = initialCoins.isEmpty() ? STARTING_COINS : initialCoins.size();
@@ -57,16 +62,21 @@ public final class Arena {
         for (Point coin : initialCoins) {
             coins.add(new Point(coin));
         }
+        magnetOnBoard = initialMagnet == null ? null : new Point(initialMagnet);
         refillCoins();
     }
 
     /**
      * Takes the player's requested turn and chooses the robots' turns from the same state.
      * @param playerTurn direction requested by the player
+     * @param pullCoin whether the player requested a magnet pull
      */
-    public void step(char playerTurn) {
+    public void step(char playerTurn, boolean pullCoin) {
         if (getResult() != Result.PLAYING) {
             return;
+        }
+        if ((magnetOwner == 0 && pullCoin) || magnetOwner > 0) {
+            useMagnet();
         }
         char[] chosen = headings.clone();
         if (playerTurn != Snake.opposite(headings[0])) {
@@ -116,6 +126,9 @@ public final class Arena {
             }
             boolean blocks = safety == 2 && interceptCells.contains(next);
             int distance = distanceToCoin(next);
+            if (magnetOnBoard != null) {
+                distance = Math.min(distance, distanceBetween(next, magnetOnBoard) + 1);
+            }
             boolean closer = distance < bestDistance || (distance == bestDistance && direction == headings[index]);
             if (safety > bestSafety || (safety == bestSafety
                     && (blocks && !bestBlocks || blocks == bestBlocks && closer))) {
@@ -143,7 +156,7 @@ public final class Arena {
     private int distanceToCoin(Point from) {
         int nearest = SIZE * 2;
         for (Point coin : coins) {
-            nearest = Math.min(nearest, Math.abs(from.x - coin.x) + Math.abs(from.y - coin.y));
+            nearest = Math.min(nearest, distanceBetween(from, coin));
         }
         return nearest;
     }
@@ -165,21 +178,37 @@ public final class Arena {
                 }
             }
         }
+        List<Point> dropped = new ArrayList<>();
         for (int i = 0; i < snakes.size(); i++) {
             if (!alive[i]) {
                 continue;
             }
             if (crashes[i]) {
+                dropped.addAll(getCells(i));
                 alive[i] = false;
                 survivors--;
+                if (magnetOwner == i) {
+                    clearCharge();
+                }
             } else {
                 Snake snake = snakes.get(i);
                 snake.move(directions[i]);
                 snake.finishMove(coins.remove(destinations[i]));
                 headings[i] = directions[i];
+                if (destinations[i].equals(magnetOnBoard)) {
+                    magnetOnBoard = null;
+                    magnetOwner = i;
+                }
+            }
+        }
+        // Dropped coins are available on the next move, after every crash is resolved.
+        for (Point cell : dropped) {
+            if (canReceiveCoin(cell)) {
+                coins.add(cell);
             }
         }
         refillCoins();
+        spawnMagnetWhenReady();
     }
 
     private boolean canEnter(int index, Point cell) {
@@ -203,18 +232,102 @@ public final class Arena {
         if (coins.size() >= coinTarget || getResult() != Result.PLAYING) {
             return;
         }
+        List<Point> free = freePickupCells();
+        while (coins.size() < coinTarget && !free.isEmpty()) {
+            coins.add(free.remove(random.nextInt(free.size())));
+        }
+    }
+
+    private List<Point> freePickupCells() {
         List<Point> free = new ArrayList<>();
         for (int y = 0; y < SIZE; y++) {
             for (int x = 0; x < SIZE; x++) {
                 Point cell = new Point(x, y);
-                if (!coins.contains(cell) && !walls.contains(cell) && !isOccupied(cell)) {
+                if (!coins.contains(cell) && !cell.equals(magnetOnBoard) && !walls.contains(cell) && !isOccupied(cell)) {
                     free.add(cell);
                 }
             }
         }
-        while (coins.size() < coinTarget && !free.isEmpty()) {
-            coins.add(free.remove(random.nextInt(free.size())));
+        return free;
+    }
+
+    private void spawnMagnetWhenReady() {
+        if (getResult() != Result.PLAYING || magnetOnBoard != null || magnetOwner >= 0) {
+            return;
         }
+        if (movesUntilMagnet > 0) {
+            movesUntilMagnet--;
+        }
+        if (movesUntilMagnet == 0) {
+            List<Point> free = freePickupCells();
+            if (!free.isEmpty()) {
+                magnetOnBoard = free.get(random.nextInt(free.size()));
+            }
+        }
+    }
+
+    private void useMagnet() {
+        Point ownerHead = snakes.get(magnetOwner).getHead();
+        Point pulledTo = null;
+        Point selected = null;
+        int closest = MAGNET_RANGE + 1;
+        for (Point coin : coins) {
+            int distance = distanceBetween(ownerHead, coin);
+            if (distance >= closest) {
+                continue;
+            }
+            for (char direction : DIRECTIONS) {
+                Point target = Snake.nextCell(coin, direction);
+                if (distanceBetween(target, ownerHead) < distance && canReceiveCoin(target)
+                        && (magnetOwner == 0 || canInterceptCoin(coin, target))) {
+                    closest = distance;
+                    selected = coin;
+                    pulledTo = target;
+                    break;
+                }
+            }
+        }
+        if (selected != null) {
+            coins.set(coins.indexOf(selected), pulledTo);
+            clearCharge();
+        }
+    }
+
+    private boolean canReceiveCoin(Point cell) {
+        return cell.x >= 0 && cell.y >= 0 && cell.x < SIZE && cell.y < SIZE
+                && !walls.contains(cell) && !coins.contains(cell) && !isOccupied(cell);
+    }
+
+    private boolean canInterceptCoin(Point coin, Point target) {
+        for (int i = 0; i < snakes.size(); i++) {
+            if (i != magnetOwner && alive[i]) {
+                Point rival = snakes.get(i).getHead();
+                int distance = distanceBetween(rival, coin);
+                if (distance <= 2 && distanceBetween(rival, target) > distance) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static int distanceBetween(Point first, Point second) {
+        return Math.abs(first.x - second.x) + Math.abs(first.y - second.y);
+    }
+
+    private void clearCharge() {
+        magnetOwner = -1;
+        movesUntilMagnet = MAGNET_DELAY;
+    }
+
+    /** @return the magnet's cell while it can be collected, or null */
+    public Point getMagnet() {
+        return magnetOnBoard == null ? null : new Point(magnetOnBoard);
+    }
+
+    /** @return the participant with a magnet charge, or -1 while no one is holding it */
+    public int getMagnetOwner() {
+        return magnetOwner;
     }
 
     private boolean isOccupied(Point cell) {

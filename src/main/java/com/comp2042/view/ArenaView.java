@@ -36,7 +36,7 @@ public final class ArenaView extends VBox {
         status.setTextFill(Color.WHITE);
         status.setFont(Font.font(19));
         hint.setTextFill(Color.web("#d9e1ec"));
-        Label controls = new Label("Arrows: steer   |   P: pause   |   Tab: retry   |   Esc: menu");
+        Label controls = new Label("Arrows: steer   |   M: magnet   |   P: pause   |   Tab: retry   |   Esc: menu");
         controls.setTextFill(Color.web("#d9e1ec"));
         maps.getItems().setAll(ArenaMap.values());
         maps.setValue(ArenaMap.OPEN_FIELD);
@@ -64,7 +64,9 @@ public final class ArenaView extends VBox {
      */
     public void render(Arena arena, String message) {
         status.setText("Arena   |   " + arena.getSurvivors() + " / " + arena.getParticipantCount() + " alive");
-        hint.setText(message);
+        int owner = arena.getMagnetOwner();
+        String magnet = owner == 0 ? "   |   Magnet ready (M)" : owner > 0 ? "   |   Robot " + owner + " has M" : "";
+        hint.setText(message + magnet);
         GraphicsContext gc = board.getGraphicsContext2D();
         for (int y = 0; y < Arena.SIZE; y++) {
             for (int x = 0; x < Arena.SIZE; x++) {
@@ -79,6 +81,14 @@ public final class ArenaView extends VBox {
         gc.setFill(Color.web("#b47500"));
         for (Point coin : arena.getCoins()) {
             gc.fillOval(coin.x * CELL + 5, coin.y * CELL + 5, CELL - 10, CELL - 10);
+        }
+        Point magnetCell = arena.getMagnet();
+        if (magnetCell != null) {
+            gc.setFill(Color.web("#4e3d92"));
+            gc.fillRoundRect(magnetCell.x * CELL + 2, magnetCell.y * CELL + 2, CELL - 4, CELL - 4, 5, 5);
+            gc.setFill(Color.WHITE);
+            gc.setFont(Font.font(12));
+            gc.fillText("M", magnetCell.x * CELL + 5, magnetCell.y * CELL + 13);
         }
         for (int i = 0; i < arena.getParticipantCount(); i++) {
             List<Point> cells = arena.getCells(i);
