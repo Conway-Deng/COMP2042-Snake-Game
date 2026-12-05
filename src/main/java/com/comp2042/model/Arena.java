@@ -45,21 +45,19 @@ public final class Arena {
     }
 
     /**
-     * Sets up one player and four robots on the selected map.
-     * @param map the layout of the arena walls
+     * Sets up one player and four robots on the open field.
      */
-    public Arena(ArenaMap map) {
-        this(map, List.of(new Point(20, 31), new Point(10, 10), new Point(29, 10),
+    public Arena() {
+        this(List.of(new Point(20, 31), new Point(10, 10), new Point(29, 10),
                 new Point(11, 30), new Point(28, 30)), new char[]{'U', 'R', 'D', 'U', 'L'},
                 List.of(), null, new Random());
     }
 
-    Arena(ArenaMap map, List<Point> starts, char[] headings, List<Point> initialCoins, Point initialMagnet, Random random) {
+    Arena(List<Point> starts, char[] headings, List<Point> initialCoins, Point initialMagnet, Random random) {
         this.headings = headings.clone();
         this.random = random;
         coinTarget = initialCoins.isEmpty() ? STARTING_COINS : initialCoins.size();
         walls = new Obstacle(SIZE, SIZE);
-        map.placeWalls(walls);
         survivors = starts.size();
         alive = new boolean[survivors];
         for (int i = 0; i < starts.size(); i++) {
