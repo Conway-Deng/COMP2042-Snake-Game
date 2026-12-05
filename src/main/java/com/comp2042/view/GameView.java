@@ -17,8 +17,7 @@ import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
-import javafx.stage.Screen;
-import javafx.stage.Stage;
+import javafx.scene.text.TextAlignment;
 
 import java.awt.Point;
 import java.util.HashMap;
@@ -27,6 +26,7 @@ import java.util.Map;
 
 /** Draws the board and shows the score and game status. */
 public class GameView {
+
     private final Map<String, Image> coinImages = new HashMap<>();
     private final Image snakeHead = new Image("resources/views/res/snakehead.png");
     private final Image snakeBody = new Image("resources/views/res/snakebody.png");
@@ -35,19 +35,18 @@ public class GameView {
 
 
     private Canvas gridCanvas;
+    private BoardPane board;
+    private Coin displayedCoin;
+    private Snake displayedSnake;
+    private Obstacle displayedWalls;
     private GraphicsContext gc;
 
     private Label gameOverLabel;
     private Label gameWonLabel;
     private Label scoreLabel;
     private Label controlsLabel;
-    private VBox statusPanel;
 
-    private Game game;
-    private double initX;
-    private double initY;
-    private double fullScale = 1;
-    private boolean fullsize = false;
+    private final Game game;
     private int[][] turnArray;
 
     /**
@@ -61,10 +60,10 @@ public class GameView {
 
     /** Creates the canvas and status labels using the board dimensions. */
     public void makeScene() {
-        initX = game.getWidth() * game.getMultiplier();
-        initY = game.getHeight() * game.getMultiplier();
-        gridCanvas = new Canvas(initX, initY);
+        gridCanvas = new Canvas(game.getWidth() * game.getMultiplier(), game.getHeight() * game.getMultiplier());
         gc = gridCanvas.getGraphicsContext2D();
+        board = new BoardPane(gridCanvas, this::redrawBoard);
+        board.setGridSize(game.getWidth(), game.getHeight(), game.getMultiplier());
 
         gameOverLabel = new Label("GAME OVER");
         gameOverLabel.setId("gameOverLabel");
@@ -89,67 +88,33 @@ public class GameView {
      * @param pane the layout container in the game scene
      */
     public void attachTo(StackPane pane) {
-        pane.getChildren().addAll(gridCanvas, gameOverLabel, gameWonLabel);
-        pane.setPadding(new Insets(20));
+        pane.setMinSize(0, 0);
+        pane.getChildren().add(board);
+        board.getChildren().addAll(gameOverLabel, gameWonLabel);
+        for (Label label : List.of(gameOverLabel, gameWonLabel)) {
+            label.setMinWidth(0);
+            label.setWrapText(true);
+            label.setTextAlignment(TextAlignment.CENTER);
+        }
         StackPane.setAlignment(gameOverLabel, Pos.TOP_CENTER);
         StackPane.setAlignment(gameWonLabel, Pos.TOP_CENTER);
     }
 
     /**
-     * Places scores and controls above the board, with space for challenge progress.
+     * Places scores and controls above the board.
      * @param pane root layout of the game window
      */
     public void attachStatusPanel(BorderPane pane) {
         controlsLabel = new Label();
-        statusPanel = new VBox(4, scoreLabel, controlsLabel);
+        controlsLabel.setMinWidth(0);
+        controlsLabel.setWrapText(true);
+        controlsLabel.setTextAlignment(TextAlignment.CENTER);
+        VBox statusPanel = new VBox(4, scoreLabel, controlsLabel);
         statusPanel.getStyleClass().add("statusPanel");
         statusPanel.getStylesheets().add("resources/views/styling.css");
         statusPanel.setAlignment(Pos.CENTER);
         statusPanel.setPadding(new Insets(12));
         pane.setTop(statusPanel);
-    }
-
-    /**
-     * Switches screen modes, resizes the canvas and redraws the current board.
-     * @param fullScreen whether to enter full-screen mode
-     * @param primaryStage the game window to resize
-     * @param obstacle current blocked cells
-     * @param snek current snake to draw
-     * @param coin current coin to draw
-     */
-    public void scaleToFullscreen(boolean fullScreen, Stage primaryStage, Obstacle obstacle, Snake snek, Coin coin) {
-        primaryStage.setFullScreen(fullScreen);
-
-        double availableHeight = Screen.getPrimary().getVisualBounds().getHeight();
-        double availableWidth = Screen.getPrimary().getVisualBounds().getWidth();
-        if (statusPanel != null) {
-            availableHeight -= statusPanel.getHeight() + 40;
-            availableWidth -= 40;
-        }
-        double xScaling = availableHeight / initY;
-        double yScaling = availableWidth / initX;
-
-        if (fullScreen && !fullsize) {
-            if (xScaling < yScaling) {
-                fullScale = xScaling;
-            } else {
-                fullScale = yScaling;
-            }
-            gridCanvas.setWidth(gridCanvas.getWidth() * fullScale);
-            gridCanvas.setHeight(gridCanvas.getHeight() * fullScale);
-            fullsize = true;
-        } else if (!fullScreen) {
-            fullScale = 1;
-            gridCanvas.setWidth(initX);
-            gridCanvas.setHeight(initY);
-            fullsize = false;
-        }
-
-        gameOverLabel.setFont(new Font("Arial", 25 * fullScale));
-        gameWonLabel.setFont(new Font("Arial", 25 * fullScale));
-        gameOverLabel.setStyle(fullScreen ? "-fx-font-size: 50;" : "");
-        gameWonLabel.setStyle(fullScreen ? "-fx-font-size: 50;" : "");
-        drawGrid(coin, snek, obstacle);
     }
 
     /**
@@ -159,13 +124,26 @@ public class GameView {
      * @param obstacle current blocked cells
      */
     public void drawGrid(Coin coin, Snake snek, Obstacle obstacle) {
+        displayedCoin = coin;
+        displayedSnake = snek;
+        displayedWalls = obstacle;
+        redrawBoard();
+    }
+
+    private void redrawBoard() {
+        Snake snek = displayedSnake;
+        if (snek == null || board.getCellSize() == 0) {
+            return;
+        }
+        Coin coin = displayedCoin;
+        Obstacle obstacle = displayedWalls;
         gc.setFill(Color.web("feffe4"));
         gc.fillRect(0, 0, gridCanvas.getWidth(), gridCanvas.getHeight());
 
-        double cellSize = game.getMultiplier() * fullScale;
+        double cellSize = board.getCellSize();
         Point coinPosition = coin.getPos();
         gc.drawImage(coinImage(coin), coinPosition.x * cellSize, coinPosition.y * cellSize,
-                cellSize - 3 * fullScale, cellSize - 3 * fullScale);
+                cellSize * 0.85, cellSize * 0.85);
 
         List<Point> body = snek.getBody();
         Point tail = body.get(0);
@@ -175,8 +153,8 @@ public class GameView {
         }
         drawSprite(snakeHead, snek.getHead(), snek.getSnakeDir());
 
+        gc.setFill(Color.BLACK);
         for (Point point : obstacle.getObstacles()) {
-            gc.setFill(Color.BLACK);
             gc.fillRect(point.x * cellSize, point.y * cellSize, cellSize, cellSize);
         }
     }
@@ -201,7 +179,7 @@ public class GameView {
      * @param angle rotation in degrees
      */
     private void drawSprite(Image sprite, Point cell, int angle) {
-        double size = game.getMultiplier() * fullScale;
+        double size = board.getCellSize();
         gc.save();
         gc.translate((cell.x + 0.5) * size, (cell.y + 0.5) * size);
         gc.rotate(angle);
@@ -284,7 +262,9 @@ public class GameView {
         }
     }
 
-    /** Shows the available next action when the round has been won. */
+    /**
+     * Shows the available next action when the round has been won.
+     */
     public void gameWon() {
         gameWonLabel.setVisible(game.gameWon());
         if (game.gameWon()) {

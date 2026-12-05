@@ -2,11 +2,15 @@ package com.comp2042.view;
 
 import com.comp2042.Main;
 
+import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
-import javafx.scene.layout.AnchorPane;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
 import javafx.scene.text.Font;
 
 import java.io.IOException;
@@ -16,7 +20,7 @@ import java.io.InputStream;
 public class ViewManager {
 
     private Stage primaryStage = new Stage();
-    private AnchorPane root;
+    private Parent root;
 
     private Stage gameStage;
 
@@ -55,7 +59,8 @@ public class ViewManager {
         Scene mainScene = new Scene(root);
 
         primaryStage.setScene(mainScene);
-        primaryStage.setResizable(false);
+        primaryStage.setMinWidth(360);
+        primaryStage.setMinHeight(330);
         primaryStage.getIcons().add(snakeLogo);
         primaryStage.setTitle("Snake Game");
         primaryStage.show();
@@ -74,7 +79,9 @@ public class ViewManager {
         gameStage = new Stage();
         gameStage.setTitle("Snake Game");
         gameStage.getIcons().add(snakeLogo);
-        gameStage.setResizable(false);
+        gameStage.setMinWidth(380);
+        gameStage.setMinHeight(380);
+        new SquareGameWindow(gameStage).install();
     }
 
     /**
@@ -83,5 +90,56 @@ public class ViewManager {
      */
     public Stage getGameStage() {
         return gameStage;
+    }
+
+    /** Keeps ordinary game windows square while allowing the operating system to fill the screen. */
+    private static final class SquareGameWindow {
+        private final Stage stage;
+        private double lastSide;
+        private boolean resizeQueued;
+
+        private SquareGameWindow(Stage stage) {
+            this.stage = stage;
+        }
+
+        private void install() {
+            stage.addEventHandler(WindowEvent.WINDOW_SHOWN, event -> queueResize());
+            stage.widthProperty().addListener((value, before, after) -> queueResize());
+            stage.heightProperty().addListener((value, before, after) -> queueResize());
+            stage.maximizedProperty().addListener((value, before, after) -> queueResize());
+            stage.fullScreenProperty().addListener((value, before, after) -> queueResize());
+        }
+
+        private void queueResize() {
+            if (resizeQueued || !stage.isShowing() || stage.isMaximized() || stage.isFullScreen()) {
+                return;
+            }
+            resizeQueued = true;
+            Platform.runLater(this::fitSquare);
+        }
+
+        private void fitSquare() {
+            resizeQueued = false;
+            if (!stage.isShowing() || stage.isMaximized() || stage.isFullScreen()) {
+                return;
+            }
+            double width = stage.getWidth();
+            double height = stage.getHeight();
+            // If either edge was dragged, use the side with the larger change.
+            double requested = Math.abs(width - lastSide) >= Math.abs(height - lastSide) ? width : height;
+            double minSide = stage.getMinWidth();
+            Screen screen = Screen.getScreensForRectangle(stage.getX(), stage.getY(), width, height)
+                    .stream().findFirst().orElse(Screen.getPrimary());
+            Rectangle2D usable = screen.getVisualBounds();
+            double maxSide = Math.max(minSide, Math.min(usable.getWidth(), usable.getHeight()));
+            lastSide = Math.clamp(requested, minSide, maxSide);
+            // Allow the window manager to round to the nearest pixel.
+            if (Math.abs(width - lastSide) > 1) {
+                stage.setWidth(lastSide);
+            }
+            if (Math.abs(height - lastSide) > 1) {
+                stage.setHeight(lastSide);
+            }
+        }
     }
 }

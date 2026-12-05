@@ -118,11 +118,11 @@ public class GameController {
         }
 
         if (requested == KeyCode.PLUS || requested == KeyCode.ADD || (requested == KeyCode.EQUALS && event.isShiftDown())) {
-            gameView.scaleToFullscreen(true, stage, obstacle, snek, coin);
+            stage.setFullScreen(true);
         }
 
         if (requested == KeyCode.MINUS || requested == KeyCode.SUBTRACT) {
-            gameView.scaleToFullscreen(false, stage, obstacle, snek, coin);
+            stage.setFullScreen(false);
         }
 
         if (event.getCode().equals(KeyCode.ESCAPE)) {

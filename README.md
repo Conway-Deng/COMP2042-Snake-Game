@@ -18,8 +18,8 @@
 |---|---|
 | Classic | Classic Snake on a 20 × 20 board. Left, Up or Down starts movement from the initial position. Collect coins for points and avoid walls, obstacles and your body. Gold gives extra points, rainbow increases speed temporarily, blue permits a temporary border crossing, and silver creates obstacles. |
 | Arena | Choose Open Field or Four Islands on a 30 × 30 board. Steer P against four robots. Coins grow the snake. Robots look for safe ways to cut off other snakes and otherwise chase food. A head hitting another snake's body or tail is knocked out. Two heads entering the same cell both crash. Eliminated snakes leave coins on their former cells, and collecting these coins also grows your snake. Pick up M and press M to pull a nearby coin one free square toward you. Robots can use the same magnet. Survive as the last snake to win. |
-| Controls | Arrow keys steer and reject a direct reversal. P shows a pause message, a valid arrow resumes, Tab retries the current round and Esc returns to the menu. Plus and minus switch display size. |
-| Coin sound | Set Volume in the menu before starting. Each successful pickup plays the supplied clip at the chosen level. Zero mutes it. |
+| Controls | Arrow keys steer and reject a direct reversal. P shows a pause message, a valid arrow resumes, Tab retries the current round and Esc returns to the menu. Drag an edge to resize the square game window. Maximize the window or use plus and minus to switch full screen on or off. The board stays centred with square cells. |
+| Coin sound | Set Volume in the menu before starting. Classic pickups play the supplied clip at the chosen level. Zero mutes it. |
 | Restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |
 
 The JUnit suite covers score, turn rules, borders, tail rotation, board capacity and coin selection. The pull request workflow compiles the project, runs tests and generates Javadoc on Windows and Ubuntu.
@@ -42,11 +42,13 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `model/ArenaMap.java` | Defines the open arena and the fixed island walls. |
 | `controller/ArenaController.java` | Starts and retries matches and handles keyboard input. |
 | `view/ArenaView.java` | Draws the arena, snakes, coins and map controls. |
+| `view/BoardPane.java` | Fits the Classic and Arena canvases to the available space. |
 | `model/ArenaTest.java` | Checks map starts, collisions, robot turns, dropped coins and magnet use. |
 | `model/CoinFactory.java` | Selects and constructs the next coin. A fixed roll can be tested without waiting for a rare pickup. |
 | `view/GameAudio.java` | Loads the existing WAV on first use and plays it at the selected volume. |
 | `controller/GameControllerTest.java` | Checks reverse keys and a sequence of key presses between moves, including holding a key before turning. |
 | `model/GameTest.java` | Checks adding points and resetting them. |
+| `view/BoardPaneTest.java` | Checks that cells stay square as the window changes shape. |
 | `view/GameViewTest.java` | Checks the tail sprite angle for each direction, both inside the board and across an edge. |
 | `model/SnakeTest.java` | Checks border behaviour, growth after a pickup, self-collision and entry into a departing tail cell. |
 | `model/BoardTest.java` | Checks near-full placement and restoration of the win target. |
