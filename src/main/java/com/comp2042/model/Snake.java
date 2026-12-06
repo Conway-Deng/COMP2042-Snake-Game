@@ -70,8 +70,13 @@ public class Snake {
         return head.equals(cell) || body.contains(cell);
     }
 
+    // A diamond adds the extra length now; the stacked tail unrolls on the next move.
+    void growExtraSegment() {
+        body.add(0, new Point(body.getFirst()));
+    }
+
     boolean isTail(Point cell) {
-        return body.getFirst().equals(cell);
+        return body.getFirst().equals(cell) && (body.size() == 1 || !body.get(1).equals(cell));
     }
 
     /**

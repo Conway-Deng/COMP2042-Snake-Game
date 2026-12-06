@@ -30,6 +30,8 @@ Before chasing a pickup, a robot looks up to three moves ahead for an escape. Ne
 
 The JUnit suite covers score, turn rules, borders, tail rotation, board capacity, coin selection, camera tracking and Arena collisions and steering. The pull request workflow compiles the project, runs tests and generates Javadoc on Windows and Ubuntu.
 
+A diamond (♦) adds two segments to the snake that collects it. Special pickups spawn on free cells and return after a short delay.
+
 ## Implemented but Not Working Properly
 
 No reproducible fault was observed in the routes above. Audio clip loading was checked programmatically. Audible output depends on the playback device. If audio is unavailable, play can continue without the pickup sound.

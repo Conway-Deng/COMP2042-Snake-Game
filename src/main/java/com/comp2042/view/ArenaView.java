@@ -1,6 +1,7 @@
 package com.comp2042.view;
 
 import com.comp2042.model.Arena;
+import com.comp2042.model.ArenaItem;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -16,6 +17,7 @@ import javafx.scene.text.TextAlignment;
 
 import java.awt.Point;
 import java.util.List;
+import java.util.EnumMap;
 
 /** Draws the arena and shows match progress without changing game state. */
 public final class ArenaView extends BorderPane {
@@ -32,10 +34,14 @@ public final class ArenaView extends BorderPane {
     private final Label status = new Label();
     private final Label hint = new Label();
     private final BoardPane boardPane = new BoardPane(board, this::redrawBoard);
+    private final EnumMap<ArenaItem, Image> itemIcons = new EnumMap<>(ArenaItem.class);
     private Arena displayedArena;
 
     /** Builds the board and the replay controls shown above it. */
     public ArenaView() {
+        for (ArenaItem item : ArenaItem.values()) {
+            itemIcons.put(item, pickupIcon(item));
+        }
         boardPane.setGridSize(VISIBLE_CELLS, VISIBLE_CELLS, CELL);
         setFocusTraversable(true);
         setStyle("-fx-background-color: white;");
@@ -77,6 +83,32 @@ public final class ArenaView extends BorderPane {
         return coordinate - VISIBLE_CELLS / 2;
     }
 
+    /**
+     * Draws a pickup with its original coin sprite and an item marker.
+     * @param gc drawing surface
+     * @param cell pickup position
+     * @param item the pickup to draw
+     */
+    private void drawItem(GraphicsContext gc, Point cell, ArenaItem item) {
+        drawCoin(gc, itemIcons.get(item), cell);
+        String marker = switch (item) {
+            case DIAMOND -> "D";
+        };
+        drawMarker(gc, cell, marker, Color.web("#263527"));
+    }
+
+    /**
+     * Picks a colour for an item from the original coin pack.
+     * @param item pickup to show
+     * @return the original image assigned to this pickup
+     */
+    private Image pickupIcon(ArenaItem item) {
+        String name = switch (item) {
+            case DIAMOND -> "goldcoin";
+        };
+        return "goldcoin".equals(name) ? goldCoin : loadCoin(name);
+    }
+
     private void redrawBoard() {
         Arena arena = displayedArena;
         double scale = boardPane.getCellSize() / CELL;
@@ -99,6 +131,12 @@ public final class ArenaView extends BorderPane {
         gc.fillRect(mapLeft * CELL, mapTop * CELL, (mapRight - mapLeft) * CELL, (mapBottom - mapTop) * CELL);
         for (Point coin : arena.getCoins()) {
             drawCoin(gc, redCoin, coin);
+        }
+        for (ArenaItem item : ArenaItem.values()) {
+            Point cell = arena.getItemPosition(item);
+            if (cell != null) {
+                drawItem(gc, cell, item);
+            }
         }
         Point magnetCell = arena.getMagnet();
         if (magnetCell != null) {
