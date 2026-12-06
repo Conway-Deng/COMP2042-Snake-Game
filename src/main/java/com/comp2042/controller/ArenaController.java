@@ -15,7 +15,7 @@ import javafx.util.Duration;
 public final class ArenaController {
     private final ArenaView view;
     private final Stage stage;
-    private final Timeline timer = new Timeline(new KeyFrame(Duration.millis(170), event -> advance()));
+    private final Timeline timer = new Timeline(new KeyFrame(Duration.millis(Arena.CLOCK_PULSE_MS), event -> advance()));
     private Arena arena;
     private KeyCode lastMove;
     private KeyCode requested;
@@ -79,14 +79,19 @@ public final class ArenaController {
             case RIGHT -> 'R';
             default -> throw new IllegalStateException("Expected an arrow key");
         };
-        arena.step(direction);
-        lastMove = switch (arena.playerHeading()) {
-            case 'U' -> KeyCode.UP;
-            case 'D' -> KeyCode.DOWN;
-            case 'L' -> KeyCode.LEFT;
-            default -> KeyCode.RIGHT;
-        };
-        requested = lastMove;
+        boolean playerDue = arena.playerMovesOnNextPulse();
+        if (!arena.advanceClock(direction)) {
+            return;
+        }
+        if (playerDue) {
+            lastMove = switch (arena.playerHeading()) {
+                case 'U' -> KeyCode.UP;
+                case 'D' -> KeyCode.DOWN;
+                case 'L' -> KeyCode.LEFT;
+                default -> KeyCode.RIGHT;
+            };
+            requested = lastMove;
+        }
         Arena.Result result = arena.getResult();
         view.render(arena, switch (result) {
             case PLAYING -> "Use your body to block rivals. Eat the coins they drop.";

@@ -102,6 +102,140 @@ class ArenaItemTest {
         assertFalse(arena.helmetActive(0));
     }
 
+
+    @Test
+    void bootsMoveOneCellAtATimeWhileOtherSnakesKeepTheirPace() {
+        Arena arena = new Arena(List.of(new Point(4, 4), new Point(20, 20)), new char[]{'R', 'R'},
+                List.of(new Point(6, 4)), null, new Random(6), Map.of(ArenaItem.BOOTS, new Point(5, 4)));
+        runClock(arena, 'R', 170);
+        assertTrue(arena.playerSpeedBoostActive());
+        Point rival = arena.getCells(1).getLast();
+        runClock(arena, 'R', 120);
+        assertEquals(new Point(5, 4), arena.getPlayerHead());
+        runClock(arena, 'R', 10);
+        assertEquals(new Point(6, 4), arena.getPlayerHead());
+        assertEquals(rival, arena.getCells(1).getLast());
+        assertEquals(3, arena.getCells(0).size());
+        runClock(arena, 'R', 40);
+        assertEquals(1, Arena.scoutDistance(rival, arena.getCells(1).getLast()));
+    }
+
+    @Test
+    void bootsLeaveTimeToTurnAfterReachingTheWall() {
+        Arena arena = match(new Point(37, 4), new Point(20, 20),
+                Map.of(ArenaItem.BOOTS, new Point(38, 4)));
+        runClock(arena, 'R', 300);
+        assertEquals(new Point(39, 4), arena.getPlayerHead());
+        assertEquals(Arena.Result.PLAYING, arena.getResult());
+        runClock(arena, 'D', 130);
+        assertEquals(new Point(39, 5), arena.getPlayerHead());
+        assertEquals(Arena.Result.PLAYING, arena.getResult());
+    }
+
+    @Test
+    void robotsGetTheSameFasterSingleCellMovement() {
+        Arena arena = match(new Point(26, 30), new Point(4, 4), Map.of(ArenaItem.BOOTS, new Point(5, 4)));
+        arena.resolveMoves(new char[]{'R', 'R'});
+        runClock(arena, 'R', 170);
+        Point before = arena.getCells(1).getLast();
+        runClock(arena, 'R', 130);
+        assertEquals(1, Arena.scoutDistance(before, arena.getCells(1).getLast()));
+        assertEquals(new Point(28, 30), arena.getPlayerHead());
+    }
+
+    @Test
+    void bootsExpireAfterNineFastMovesAndRestoreTheOriginalInterval() {
+        Arena arena = match(new Point(4, 4), new Point(20, 20),
+                Map.of(ArenaItem.BOOTS, new Point(5, 4)));
+        runClock(arena, 'R', 170 + 8 * 130);
+        assertEquals(new Point(13, 4), arena.getPlayerHead());
+        assertTrue(arena.playerSpeedBoostActive());
+        runClock(arena, 'R', 130);
+        assertEquals(new Point(14, 4), arena.getPlayerHead());
+        assertFalse(arena.playerSpeedBoostActive());
+        runClock(arena, 'R', 160);
+        assertEquals(new Point(14, 4), arena.getPlayerHead());
+        runClock(arena, 'R', 10);
+        assertEquals(new Point(15, 4), arena.getPlayerHead());
+    }
+
+    /** Advances a fixed amount of game time without starting JavaFX. */
+    private void runClock(Arena arena, char direction, int milliseconds) {
+        for (int elapsed = 0; elapsed < milliseconds; elapsed += Arena.CLOCK_PULSE_MS) {
+            arena.advanceClock(direction);
+        }
+    }
+
+
+    @Test
+    void scoutRevealsAllFourOffscreenHeadsImmediatelyAndTracksTheirLatestPositions() {
+        Arena arena = new Arena(List.of(new Point(4, 4), new Point(27, 20), new Point(24, 2),
+                new Point(5, 27), new Point(35, 35)), new char[]{'R', 'R', 'D', 'R', 'U'},
+                List.of(new Point(16, 16)), null, new Random(7),
+                Map.of(ArenaItem.SCOUT_STONE, new Point(5, 4)));
+        assertTrue(arena.scoutRivals(0).isEmpty());
+        arena.resolveMoves(new char[]{'R', 'R', 'D', 'R', 'U'});
+        assertEquals(Map.of(1, new Point(28, 20), 2, new Point(24, 3),
+                3, new Point(6, 27), 4, new Point(35, 34)), arena.scoutRivals(0));
+        assertTrue(arena.scoutRivals(1).isEmpty());
+
+        arena.resolveMoves(new char[]{'D', 'U', 'D', 'R', 'U'});
+        assertEquals(Map.of(1, new Point(28, 19), 2, new Point(24, 4),
+                3, new Point(7, 27), 4, new Point(35, 33)), arena.scoutRivals(0));
+    }
+
+    @Test
+    void scanExpiresAfterEighteenTurnsEvenWithARivalStillOffscreen() {
+        Arena arena = match(new Point(4, 4), new Point(27, 20),
+                Map.of(ArenaItem.SCOUT_STONE, new Point(5, 4)));
+        arena.resolveMoves(new char[]{'R', 'R'});
+        for (int i = 0; i < 17; i++) {
+            arena.resolveMoves(new char[]{'D', 'U'});
+            assertTrue(arena.isScanning(0));
+        }
+        arena.resolveMoves(new char[]{'D', 'U'});
+        assertFalse(arena.isScanning(0));
+        assertTrue(arena.scoutRivals(0).isEmpty());
+    }
+
+    @Test
+    void oneArrowDisappearsOnEnteringViewAndReturnsIfTheRivalLeaves() {
+        Arena arena = match(new Point(4, 9), new Point(16, 9),
+                Map.of(ArenaItem.SCOUT_STONE, new Point(5, 9), ArenaItem.DIAMOND, new Point(38, 38),
+                        ArenaItem.HELMET, new Point(38, 37), ArenaItem.BOOTS, new Point(38, 36)));
+        arena.resolveMoves(new char[]{'R', 'D'});
+        assertEquals(Map.of(1, new Point(16, 10)), arena.scoutRivals(0));
+
+        arena.resolveMoves(new char[]{'R', 'L'});
+        assertTrue(arena.scoutRivals(0).isEmpty());
+        assertTrue(arena.isScanning(0));
+
+        arena.resolveMoves(new char[]{'U', 'D'});
+        arena.resolveMoves(new char[]{'U', 'R'});
+        assertTrue(arena.scoutRivals(0).isEmpty());
+        arena.resolveMoves(new char[]{'U', 'R'});
+        assertEquals(Map.of(1, new Point(17, 11)), arena.scoutRivals(0));
+    }
+
+    @Test
+    void scoutSkipsAnOnscreenRivalAndRemovesOnlyTheRivalThatDies() {
+        Arena arena = new Arena(List.of(new Point(4, 5), new Point(10, 5), new Point(38, 3), new Point(39, 35)),
+                new char[]{'R', 'R', 'R', 'U'}, List.of(new Point(16, 16)), null, new Random(3),
+                Map.of(ArenaItem.SCOUT_STONE, new Point(5, 5)));
+        arena.resolveMoves(new char[]{'R', 'R', 'R', 'U'});
+        assertEquals(Map.of(2, new Point(39, 3), 3, new Point(39, 34)), arena.scoutRivals(0));
+
+        arena.resolveMoves(new char[]{'R', 'R', 'R', 'U'});
+        assertEquals(Arena.Result.PLAYING, arena.getResult());
+        assertEquals(Map.of(3, new Point(39, 33)), arena.scoutRivals(0));
+    }
+
+    @Test
+    void scoutDistanceUsesTheLargerAxisGapForADiagonal() {
+        assertEquals(8, Arena.scoutDistance(new Point(3, 12), new Point(11, 6)));
+        assertEquals(9, Arena.scoutDistance(new Point(12, 2), new Point(8, 11)));
+    }
+
     @Test
     void specialItemsSpawnOnSeparateFreeCellsAndDiamondReturnsAfterItsDelay() {
         Arena arena = new Arena();
@@ -139,4 +273,28 @@ class ArenaItemTest {
         assertEquals(Arena.Result.WON, arena.getResult());
     }
 
+    @Test
+    void robotCanFollowAScoutReadingOutsideItsNormalSight() {
+        Arena arena = match(new Point(24, 20), new Point(4, 4),
+                Map.of(ArenaItem.SCOUT_STONE, new Point(5, 4),
+                       ArenaItem.DIAMOND, new Point(38, 38), ArenaItem.HELMET, new Point(38, 37),
+                       ArenaItem.BOOTS, new Point(38, 36)));
+        arena.resolveMoves(new char[]{'R', 'R'});
+        arena.resolveMoves(new char[]{'R', 'U'});
+        assertEquals(Map.of(0, new Point(26, 20)), arena.scoutRivals(1));
+        assertTrue(arena.scoutRivals(0).isEmpty());
+        assertNotEquals('U', arena.chooseRobotTurn(1));
+    }
+
+    @Test
+    void normalRobotSightStaysCentredNearTheEdge() {
+        var fixedItems = Map.of(ArenaItem.SCOUT_STONE, new Point(39, 39), ArenaItem.DIAMOND, new Point(38, 38),
+                ArenaItem.HELMET, new Point(38, 37), ArenaItem.BOOTS, new Point(38, 36));
+        Arena seesCoin = new Arena(List.of(new Point(30, 30), new Point(4, 5)), new char[]{'U', 'U'},
+                List.of(new Point(14, 5)), null, new Random(7), fixedItems);
+        Arena missesCoin = new Arena(List.of(new Point(30, 30), new Point(4, 5)), new char[]{'U', 'U'},
+                List.of(new Point(15, 5)), null, new Random(7), fixedItems);
+        assertEquals('R', seesCoin.chooseRobotTurn(1));
+        assertEquals('U', missesCoin.chooseRobotTurn(1));
+    }
 }
