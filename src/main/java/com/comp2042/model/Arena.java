@@ -3,7 +3,6 @@ package com.comp2042.model;
 import java.awt.Point;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,13 +28,8 @@ public final class Arena {
     private static final int MAGNET_TICKS = 18;
     private static final int HELMET_TICKS = 12;
     private static final int SCOUT_TICKS = 18;
-    private static final int RIVAL_RANGE = 5;
-    private static final int MAGNET_PURSUIT_RANGE = 5;
-    private static final int LOOKAHEAD_STEPS = 3;
-    private static final int RECENT_MOVE_LIMIT = 16;
-    private static final char[] DIRECTIONS = {'U', 'D', 'L', 'R'};
     private final List<Snake> snakes = new ArrayList<>();
-    private final List<List<Point>> recentHeads = new ArrayList<>();
+    private final RobotSteering robotSteering;
     private final List<Point> coins = new ArrayList<>();
     private final PickupEffect magnet = new PickupEffect();
     private final PickupEffect helmet = new PickupEffect();
@@ -110,9 +104,9 @@ public final class Arena {
         wallBlocked = new boolean[survivors];
         for (int i = 0; i < starts.size(); i++) {
             snakes.add(new Snake(SIZE, SIZE, false, walls, starts.get(i), headings[i]));
-            recentHeads.add(new ArrayList<>(List.of(new Point(starts.get(i)))));
             alive[i] = true;
         }
+        robotSteering = new RobotSteering(starts);
         for (Point coin : initialCoins) {
             coins.add(new Point(coin));
         }
@@ -192,246 +186,12 @@ public final class Arena {
     }
 
     /**
-     * Ranks legal turns using the visible board before any snake moves.
-     * @param index participant whose turn is being chosen
+     * Asks the robot steering to choose from the board before any moves are applied.
+     * @param index robot whose turn is being chosen
      * @return selected direction, or the current direction if every turn is blocked
      */
     char chooseRobotTurn(int index) {
-        Snake robot = snakes.get(index);
-        Point head = robot.getHead();
-        List<Point> rivalNextCells = new ArrayList<>();
-        Point smallerTarget = null;
-        Point smallerInterception = null;
-        int smallestLength = robot.length();
-        int smallestDistance = Integer.MAX_VALUE;
-        List<Point> largerRivals = new ArrayList<>();
-        List<Point> equalInterceptions = new ArrayList<>();
-        for (int i = 0; i < snakes.size(); i++) {
-            if (i == index || !alive[i]) {
-                continue;
-            }
-            Snake rival = snakes.get(i);
-            Point rivalHead = rival.getHead();
-            if (!onScreen(head, rivalHead)) {
-                continue;
-            }
-            Point next = Snake.nextCell(rivalHead, headings[i]);
-            boolean canContinue = canEnter(i, next);
-            if (canContinue) {
-                rivalNextCells.add(next);
-            }
-            int rivalDistance = distanceBetween(head, rivalHead);
-            if (rivalDistance > RIVAL_RANGE) {
-                continue;
-            }
-            int sizeDifference = rival.length() - robot.length();
-            if (sizeDifference > 0) {
-                largerRivals.add(canContinue ? next : rivalHead);
-                continue;
-            }
-            Point after = Snake.nextCell(next, headings[i]);
-            boolean canIntercept = canContinue && canEnter(i, after);
-            if (sizeDifference < 0 && (rival.length() < smallestLength
-                    || rival.length() == smallestLength && rivalDistance < smallestDistance)) {
-                smallestLength = rival.length();
-                smallestDistance = rivalDistance;
-                smallerTarget = canContinue ? next : rivalHead;
-                smallerInterception = canIntercept ? after : null;
-            } else if (sizeDifference == 0 && canIntercept) {
-                equalInterceptions.add(after);
-            }
-        }
-
-        char bestDirection = headings[index];
-        int bestSafety = -1;
-        int bestRisk = Integer.MAX_VALUE;
-        boolean bestRepeats = true;
-        int bestTactic = -1;
-        int bestDistance = Integer.MAX_VALUE;
-        int bestOpenSides = -1;
-        List<Point> body = getCells(index);
-        // At equal lengths, robots 2 and 4 are more willing to pick up a coin.
-        boolean prefersFood = index % 2 == 0;
-        Point scoutTarget = nearestScoutHead(index, head);
-        for (char direction : DIRECTIONS) {
-            if (direction == Snake.opposite(headings[index])) {
-                continue;
-            }
-            Point next = Snake.nextCell(head, direction);
-            if (!canEnter(index, next)) {
-                continue;
-            }
-
-            int safety = rivalNextCells.contains(next) ? 0
-                    : 1 + safeMovesAhead(index, afterMove(body, next), direction, rivalNextCells, LOOKAHEAD_STEPS - 1);
-            int risk = largerRivalRisk(next, largerRivals);
-            boolean repeats = Collections.frequency(recentHeads.get(index), next) >= 2;
-            int tactic = movePriority(head, next, safety >= 2 && next.equals(smallerInterception),
-                    safety >= 2 && equalInterceptions.contains(next), smallerTarget, prefersFood);
-            int distance = visiblePickupDistance(head, next);
-            if (scoutTarget != null && (!prefersFood || distance == SIZE * 2)) {
-                distance = distanceBetween(next, scoutTarget);
-            }
-            int openSides = openWallSides(next);
-            boolean betterSpace = openSides > bestOpenSides
-                    || openSides == bestOpenSides && direction == headings[index];
-            boolean betterTarget = distance < bestDistance || distance == bestDistance && betterSpace;
-            boolean betterTactic = tactic > bestTactic || tactic == bestTactic && betterTarget;
-            boolean betterRoute = !repeats && bestRepeats || repeats == bestRepeats && betterTactic;
-            if (safety > bestSafety || safety == bestSafety
-                    && (risk < bestRisk || risk == bestRisk && betterRoute)) {
-                bestDirection = direction;
-                bestSafety = safety;
-                bestRisk = risk;
-                bestRepeats = repeats;
-                bestTactic = tactic;
-                bestDistance = distance;
-                bestOpenSides = openSides;
-            }
-        }
-        if (bestSafety < 0 && helmetActive(index)) {
-            for (char direction : DIRECTIONS) {
-                Point next = Snake.nextCell(head, direction);
-                if (direction != Snake.opposite(headings[index]) && !rivalNextCells.contains(next)
-                        && canCrossRivalBody(index, next)) {
-                    return direction;
-                }
-            }
-        }
-        return bestDirection;
-    }
-
-    /**
-     * Looks for the longest safe route within the remaining search depth. It moves a copy of the snake
-     * and estimates rival moves from the current board.
-     * @param index participant whose route is being checked
-     * @param body simulated body ordered from tail to head
-     * @param heading heading at the simulated head
-     * @param rivalNextCells cells that nearby rivals may enter next
-     * @param remaining maximum number of further steps to try
-     * @return number of consecutive safe steps found
-     */
-    private int safeMovesAhead(int index, List<Point> body, char heading, List<Point> rivalNextCells, int remaining) {
-        if (remaining == 0) {
-            return 0;
-        }
-        int best = 0;
-        for (char direction : DIRECTIONS) {
-            if (direction == Snake.opposite(heading)) {
-                continue;
-            }
-            Point next = Snake.nextCell(body.getLast(), direction);
-            if (isWall(next) || opponentOccupies(index, next) || rivalNextCells.contains(next)
-                    || body.contains(next)) {
-                continue;
-            }
-            int safe = 1 + safeMovesAhead(index, afterMove(body, next), direction, rivalNextCells, remaining - 1);
-            if (safe == remaining) {
-                return safe;
-            }
-            best = Math.max(best, safe);
-        }
-        return best;
-    }
-
-    /**
-     * Copies the simulated body and updates its head and tail for a candidate move.
-     * @param body current simulated body from tail to head
-     * @param next proposed next head cell
-     * @return the simulated body after the move
-     */
-    private List<Point> afterMove(List<Point> body, Point next) {
-        List<Point> moved = new ArrayList<>(body);
-        if (items.at(next) == ArenaItem.DIAMOND) {
-            moved.add(0, body.getFirst());
-        } else if (!coins.contains(next)) {
-            moved.removeFirst();
-        }
-        moved.add(next);
-        return moved;
-    }
-
-    /**
-     * Counts neighbouring cells that the field boundary leaves open.
-     * @param cell cell being evaluated
-     * @return number of neighbouring cells within the field
-     */
-    private int openWallSides(Point cell) {
-        int open = 0;
-        for (char direction : DIRECTIONS) {
-            if (!isWall(Snake.nextCell(cell, direction))) {
-                open++;
-            }
-        }
-        return open;
-    }
-
-    /**
-     * Measures how close a candidate move would come to the nearest larger rival.
-     * @param next candidate head cell
-     * @param largerRivals estimated positions of nearby larger rivals
-     * @return zero outside the risk range, or a larger value when the move is closer
-     */
-    private int largerRivalRisk(Point next, List<Point> largerRivals) {
-        int risk = 0;
-        for (Point rival : largerRivals) {
-            risk = Math.max(risk, RIVAL_RANGE - distanceBetween(next, rival));
-        }
-        return risk;
-    }
-
-    /**
-     * Ranks what a move can achieve once its immediate safety has been checked.
-     * @param head current head cell
-     * @param next candidate head cell
-     * @param blocksSmaller whether the move can cut off a smaller rival
-     * @param blocksEqual whether the move can cut off an equal-length rival
-     * @param smallerTarget estimated position of the shortest nearby rival, or null
-     * @param prefersFood whether this robot favours food when evenly matched
-     * @return priority score for the candidate, with higher scores preferred
-     */
-    private int movePriority(Point head, Point next, boolean blocksSmaller, boolean blocksEqual,
-                             Point smallerTarget, boolean prefersFood) {
-        if (blocksSmaller) {
-            return 7;
-        }
-        if (smallerTarget != null && distanceBetween(next, smallerTarget) < distanceBetween(head, smallerTarget)) {
-            return 6;
-        }
-        if (magnetOnBoard != null && distanceBetween(head, magnetOnBoard) <= MAGNET_PURSUIT_RANGE
-                && distanceBetween(next, magnetOnBoard) < distanceBetween(head, magnetOnBoard)) {
-            return 5;
-        }
-        for (ArenaItem item : ArenaItem.values()) {
-            Point cell = items.position(item);
-            if (cell != null && distanceBetween(head, cell) <= MAGNET_PURSUIT_RANGE
-                    && distanceBetween(next, cell) < distanceBetween(head, cell)) {
-                return 4;
-            }
-        }
-        if (blocksEqual && !prefersFood) {
-            return 3;
-        }
-        if (coins.contains(next)) {
-            return 2;
-        }
-        return blocksEqual ? 1 : 0;
-    }
-
-    /**
-     * Measures the remaining distance to the closest coin the snake can currently see.
-     * @param head current head cell, used to determine visibility
-     * @param next candidate head cell, used to measure distance
-     * @return fewest grid steps to a visible coin, or twice the field width if no coin is visible
-     */
-    private int visiblePickupDistance(Point head, Point next) {
-        int nearest = SIZE * 2;
-        for (Point coin : coins) {
-            if (onScreen(head, coin)) {
-                nearest = Math.min(nearest, distanceBetween(next, coin));
-            }
-        }
-        return nearest;
+        return robotSteering.chooseTurn(this, index);
     }
 
     /**
@@ -557,11 +317,7 @@ public final class Arena {
                     snake.growBy(1);
                 }
                 headings[i] = directions[i];
-                List<Point> history = recentHeads.get(i);
-                history.add(destinations[i]);
-                if (history.size() > RECENT_MOVE_LIMIT) {
-                    history.removeFirst();
-                }
+                robotSteering.rememberMove(i, destinations[i]);
                 if (destinations[i].equals(magnetOnBoard)) {
                     magnetOnBoard = null;
                     magnet.activate(i, MAGNET_TICKS);
@@ -630,29 +386,10 @@ public final class Arena {
      * @param target cell to check
      * @return whether the cell is visible in that view
      */
-    private static boolean onScreen(Point observer, Point target) {
+    static boolean onScreen(Point observer, Point target) {
         int left = viewportStart(observer.x);
         int top = viewportStart(observer.y);
         return target.x >= left && target.x < left + VIEW_SIZE && target.y >= top && target.y < top + VIEW_SIZE;
-    }
-
-    /**
-     * Selects the closest rival head revealed outside the normal view.
-     * @param index participant using the scout stone
-     * @param head current head cell of that participant
-     * @return the revealed head position, or null if no rival is revealed
-     */
-    private Point nearestScoutHead(int index, Point head) {
-        Point nearest = null;
-        int bestDistance = Integer.MAX_VALUE;
-        for (Point other : scoutRivals(index).values()) {
-            int distance = scoutDistance(head, other);
-            if (distance < bestDistance) {
-                nearest = other;
-                bestDistance = distance;
-            }
-        }
-        return nearest;
     }
 
     /**
@@ -721,12 +458,66 @@ public final class Arena {
     }
 
     /**
+     * Checks whether the participant is still in the match.
+     * @param index participant index
+     * @return true while the participant is alive
+     */
+    boolean isAlive(int index) {
+        return alive[index];
+    }
+
+    /**
+     * Provides a copy of a participant's current head position.
+     * @param index participant index
+     * @return head cell
+     */
+    Point headAt(int index) {
+        return snakes.get(index).getHead();
+    }
+
+    /**
+     * Reads the direction of a participant's most recent successful move.
+     * @param index participant index
+     * @return current heading
+     */
+    char headingAt(int index) {
+        return headings[index];
+    }
+
+    /**
+     * Reports a participant's length for comparing nearby rivals.
+     * @param index participant index
+     * @return number of segments, including the head
+     */
+    int lengthOf(int index) {
+        return snakes.get(index).length();
+    }
+
+    /**
+     * Checks whether a proposed move reaches an ordinary coin.
+     * @param cell cell to check
+     * @return true if an ordinary coin is present
+     */
+    boolean hasCoin(Point cell) {
+        return coins.contains(cell);
+    }
+
+    /**
+     * Checks for a special pickup used by the movement simulation.
+     * @param cell cell to check
+     * @return pickup at the cell, or null if there is none
+     */
+    ArenaItem itemAt(Point cell) {
+        return items.at(cell);
+    }
+
+    /**
      * Checks the destination against the wall and snake bodies before moves are applied.
      * @param index participant moving
      * @param cell proposed destination
      * @return whether the participant can enter the cell
      */
-    private boolean canEnter(int index, Point cell) {
+    boolean canEnter(int index, Point cell) {
         return !isWall(cell) && !opponentOccupies(index, cell) && !snakes.get(index).occupies(cell);
     }
 
@@ -735,7 +526,7 @@ public final class Arena {
      * @param cell cell to check
      * @return whether the cell is blocked by a wall or boundary
      */
-    private boolean isWall(Point cell) {
+    boolean isWall(Point cell) {
         return cell.x < 0 || cell.y < 0 || cell.x >= SIZE || cell.y >= SIZE || walls.contains(cell);
     }
 
@@ -745,7 +536,7 @@ public final class Arena {
      * @param cell proposed destination
      * @return whether there is a rival body and no head, wall or self-collision
      */
-    private boolean canCrossRivalBody(int index, Point cell) {
+    boolean canCrossRivalBody(int index, Point cell) {
         if (isWall(cell) || snakes.get(index).occupies(cell)) {
             return false;
         }
@@ -776,7 +567,7 @@ public final class Arena {
      * @return the direction of the player's most recent successful move
      */
     public char playerHeading() {
-        return headings[0];
+        return headingAt(0);
     }
 
     /**
@@ -785,7 +576,7 @@ public final class Arena {
      * @param cell cell to check
      * @return whether any other living snake occupies the cell
      */
-    private boolean opponentOccupies(int index, Point cell) {
+    boolean opponentOccupies(int index, Point cell) {
         for (int i = 0; i < snakes.size(); i++) {
             if (i != index && alive[i] && snakes.get(i).occupies(cell)) {
                 return true;
@@ -888,16 +679,6 @@ public final class Arena {
         return cell.x >= 0 && cell.y >= 0 && cell.x < SIZE && cell.y < SIZE
                 && !walls.contains(cell) && !coins.contains(cell) && !cell.equals(magnetOnBoard)
                 && items.at(cell) == null && !isOccupied(cell);
-    }
-
-    /**
-     * Measures the number of horizontal and vertical steps between two cells.
-     * @param first first cell
-     * @param second second cell
-     * @return sum of the horizontal and vertical gaps
-     */
-    private static int distanceBetween(Point first, Point second) {
-        return Math.abs(first.x - second.x) + Math.abs(first.y - second.y);
     }
 
     /**

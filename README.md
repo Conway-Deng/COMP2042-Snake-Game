@@ -51,6 +51,7 @@ The final suite runs 92 JUnit test cases. Each pull request to master runs the b
 |---|---|---|
 | Keep image loading in the view so movement rules can run without a game window. | `model/Snake.java`, `view/SnakeSprites.java`, `view/GameView.java` | `SnakeTest` covers growth, self-collision and edge wrapping. `GameViewTest` checks the tail direction after crossing an edge. |
 | Keep coin creation in one place and let each coin subclass describe its reward. | `model/CoinFactory.java` and the four `Coin` subclasses | `CoinFactoryTest` checks fixed rolls and the silver rule. `LevelProgressTest` checks the five colours and unlock on all three difficulties. |
+| Keep robot route selection in its own class so changes to tactics stay apart from scoring and collisions. | `model/RobotSteering.java` | `ArenaTest` checks safe wall turns, escaping repeated routes and choosing shorter rivals. |
 | Resolve all snakes due on the same step against one board before updating survivors. | `model/Arena.java` | `ArenaTest` checks simultaneous crashes and match results. `ArenaItemTest` checks shield expiry, faster movement and tracking live rivals. |
 
 ## Implemented but Not Working Properly
@@ -71,7 +72,8 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `model/PickupEffect.java` | Tracks the holder and remaining turns of each Arena effect, with `-1` for an inactive effect. |
 | `model/ArenaItemTest.java` | Checks pickup effects, competition and timing using fixed starts. |
 | `model/PickupEffectTest.java` | Checks effect expiry and independent owners. |
-| `model/Arena.java` | Moves participants together, resolves crashes and places coins. |
+| `model/Arena.java` | Owns the match state, applies directions together, resolves crashes and places coins. |
+| `model/RobotSteering.java` | Chooses robot turns from the current board and records each participant's recent route. |
 | `controller/ArenaController.java` | Starts and retries matches and handles keyboard input. |
 | `view/ArenaView.java` | Draws the area around the player, the world boundary, pickups and match controls. |
 | `view/SnakeMotion.java` | Computes the drawing position between two grid moves so the board can scroll with the player. |
