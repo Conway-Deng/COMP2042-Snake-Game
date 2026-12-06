@@ -27,6 +27,12 @@ In Classic, silver can appear again through random selection when the board has 
 
 Both levels support arrows and WASD. P pauses, a valid direction resumes, Tab restarts and Esc returns to the menu. Drag the window to resize it or use plus and minus to enter or leave full screen. Both levels draw the starter sprites, keep cells square and centre the board. In Arena, space beyond the field is shown in black.
 
+### Background music
+
+One quiet track loops from the main menu through Classic and Arena. Clear **Music** in the main menu to mute that track. The **Coin volume** slider still controls the original pickup sound in Classic.
+
+Music credit — “8-Bit Curious Theme” by emanresU, released under CC0. [Source and licence](https://opengameart.org/content/8-bit-curious-theme).
+
 ### Arena pickups and opponents
 
 Pickups take effect as soon as a snake reaches them. Players and robots follow the same pickup and collision rules.
@@ -56,11 +62,11 @@ The final suite runs 92 JUnit test cases. Each pull request to master runs the b
 
 ## Implemented but Not Working Properly
 
-No reproducible fault was observed in the routes above. Audio clip loading was checked programmatically. Audible output depends on the playback device. If audio is unavailable, play can continue without the pickup sound.
+No reproducible fault was observed in the routes above. Audio playback depends on the playback device. If audio is unavailable, both modes can still be played.
 
 ## Features Not Implemented
 
-Difficulty and volume are kept for the current session. Saving preferences to disk was left out because both settings can be chosen in the menu before each game.
+Difficulty, coin volume and the music toggle are kept for the current session. Saving preferences to disk was left out because the settings are available in the main menu.
 
 ## New Java Classes
 
@@ -81,7 +87,7 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `view/BoardPane.java` | Fits the Classic and Arena canvases to the available space. |
 | `model/ArenaTest.java` | Checks safe starts, collisions, competition between robots, steering priorities, dropped coins and magnet use. |
 | `model/CoinFactory.java` | Selects and constructs the next coin. It places the five training colours in order, then resumes the existing random selection. |
-| `view/GameAudio.java` | Loads the existing WAV on first use and plays it at the selected volume. |
+| `view/GameAudio.java` | Plays the original coin sound and owns the single background music player for the application. |
 | `controller/GameControllerTest.java` | Checks reverse keys and a sequence of key presses between moves, including holding a key before turning. |
 | `model/LevelProgressTest.java` | Checks the five training colours, the unlock and retry behaviour. |
 | `model/GameTest.java` | Checks adding points and resetting them. |
@@ -97,8 +103,8 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 
 | File under the production path above | Change and reason |
 |---|---|
-| `Main.java`, `view/ViewManager.java` | Updated references after moving the classes into packages and documented the entry point and the two windows. The menu is still loaded from FXML. |
-| `controller/MainMenuController.java` | Starts Level 1 with the chosen original difficulty, switches the same window to Arena on request and returns to the existing menu when the window closes. |
+| `Main.java`, `view/ViewManager.java` | Updated references after moving the classes into packages and documented the entry point and the two windows. Main starts one shared audio service and disposes of its music player on exit. |
+| `controller/MainMenuController.java` | Starts Level 1 with the chosen original difficulty, switches the same window to Arena on request and returns to the existing menu when the window closes. The menu also controls whether the shared track is audible. |
 | `controller/GameController.java` | Keeps input private, rejects reversals, delegates coin creation and advances a round one tick at a time. Retry resets the snake, obstacles and target. |
 | `view/GameView.java` | Draws the board, overlays and status, using the original images shared through `SnakeSprites`. Each frame reads the body positions once and rotates the canvas around each sprite's centre. This avoids creating a new image for every segment on each move. Score and controls sit above the board. |
 | `model/Snake.java` | Calculates movement and collisions without loading JavaFX images. Position accessors return copies so outside code cannot move the snake by changing a returned point. |

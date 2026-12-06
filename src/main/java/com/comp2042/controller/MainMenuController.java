@@ -3,12 +3,13 @@ package com.comp2042.controller;
 import com.comp2042.Main;
 import com.comp2042.model.Game;
 import com.comp2042.view.ArenaView;
+import com.comp2042.view.GameAudio;
 import com.comp2042.view.GameView;
 import com.comp2042.view.ViewManager;
-import com.comp2042.view.GameAudio;
 
 import javafx.fxml.FXML;
 import javafx.scene.Scene;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Slider;
 import javafx.stage.WindowEvent;
@@ -56,14 +57,19 @@ public class MainMenuController {
     private ChoiceBox<ClassicDifficulty> difficultyPicker;
     @FXML
     private Slider volumeSlider;
-    private final GameAudio audio = new GameAudio();
+    @FXML
+    private CheckBox musicToggle;
+    private final GameAudio audio = Main.getAudio();
     private final ViewManager viewManager = Main.getViewManager();
 
-    /** Offers the original difficulties and selects the original default. */
+    /** Selects Normal difficulty and connects the music toggle. */
     @FXML
     private void initialize() {
         difficultyPicker.getItems().setAll(ClassicDifficulty.values());
         difficultyPicker.setValue(ClassicDifficulty.NORMAL);
+        audio.setMusicEnabled(musicToggle.isSelected());
+        musicToggle.selectedProperty().addListener((observable, wasSelected, selected) ->
+                audio.setMusicEnabled(selected));
     }
 
     /** Opens a new game when the player presses Start and closes the menu window. */

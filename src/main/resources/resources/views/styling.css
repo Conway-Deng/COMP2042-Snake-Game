@@ -68,7 +68,7 @@
     -fx-text-fill: #263527;
 }
 
-#difficultyLabel, #volumeLabel {
+#difficultyLabel, #volumeLabel, #musicToggle {
     -fx-font-size: 17;
 }
 
