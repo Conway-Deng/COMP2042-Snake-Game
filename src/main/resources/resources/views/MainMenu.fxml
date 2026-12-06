@@ -3,6 +3,7 @@
 <?import java.net.URL?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ChoiceBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Slider?>
 <?import javafx.scene.layout.HBox?>
@@ -19,6 +20,11 @@
     </stylesheets>
     <children>
         <Label id="title" text="Snake Game" />
+        <HBox alignment="CENTER" spacing="12.0">
+            <Label id="difficultyLabel" text="Difficulty" />
+            <ChoiceBox fx:id="difficultyPicker" accessibleText="Level 1 difficulty" prefWidth="230.0"
+                       styleClass="difficulty-picker" />
+        </HBox>
         <Button fx:id="btn_start" minHeight="40.0" prefWidth="176.0" onAction="#handleStart"
                 styleClass="startAndQuitBtn" text="Start" />
         <HBox alignment="CENTER" spacing="12.0">

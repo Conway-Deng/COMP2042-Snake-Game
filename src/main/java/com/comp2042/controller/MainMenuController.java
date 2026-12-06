@@ -9,6 +9,7 @@ import com.comp2042.view.GameAudio;
 
 import javafx.fxml.FXML;
 import javafx.scene.Scene;
+import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Slider;
 import javafx.stage.WindowEvent;
 import javafx.scene.layout.BorderPane;
@@ -21,12 +22,49 @@ public class MainMenuController {
     private static final int X_VALUE = 20;
     private static final int Y_VALUE = 20;
     private static final boolean POWER_UP = true;
-    private static final char DIFFICULTY = 'N';
 
+    /** Labels and setting codes for the original Classic difficulties. */
+    private enum ClassicDifficulty {
+        EASY('E', "Easy · Wrap edges"),
+        NORMAL('N', "Normal · Original speed"),
+        HARD('H', "Hard · Faster movement");
+
+        private final char code;
+        private final String label;
+
+        /**
+         * Associates a menu label with an original difficulty setting.
+         * @param code difficulty code accepted by Game
+         * @param label description shown in the menu
+         */
+        ClassicDifficulty(char code, String label) {
+            this.code = code;
+            this.label = label;
+        }
+
+        /**
+         * Provides the option text shown by the choice box.
+         * @return the Classic difficulty label
+         */
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    @FXML
+    private ChoiceBox<ClassicDifficulty> difficultyPicker;
     @FXML
     private Slider volumeSlider;
     private final GameAudio audio = new GameAudio();
     private final ViewManager viewManager = Main.getViewManager();
+
+    /** Offers the original difficulties and selects the original default. */
+    @FXML
+    private void initialize() {
+        difficultyPicker.getItems().setAll(ClassicDifficulty.values());
+        difficultyPicker.setValue(ClassicDifficulty.NORMAL);
+    }
 
     /** Opens a new game when the player presses Start and closes the menu window. */
     public void handleStart() {
@@ -52,7 +90,7 @@ public class MainMenuController {
     private void launchSnake() {
         viewManager.initGameStage();
         Stage gameStage = viewManager.getGameStage();
-        Game game = new Game(X_VALUE, Y_VALUE, POWER_UP, DIFFICULTY);
+        Game game = new Game(X_VALUE, Y_VALUE, POWER_UP, difficultyPicker.getValue().code);
         GameView gameView = new GameView(game);
         gameView.makeScene();
 
