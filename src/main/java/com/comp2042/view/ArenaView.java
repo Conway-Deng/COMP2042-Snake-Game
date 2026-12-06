@@ -9,39 +9,48 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.Stop;
 import javafx.scene.text.Font;
 import javafx.scene.text.TextAlignment;
 
 import java.awt.Point;
-import java.util.List;
 import java.util.EnumMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /** Draws the arena and shows match progress without changing game state. */
 public final class ArenaView extends BorderPane {
     private static final int CELL = 25;
-    private static final int VISIBLE_CELLS = 21;
+    private static final int VISIBLE_CELLS = Arena.VIEW_SIZE;
+    private static final int ITEM_ICON_SIZE = CELL - 2;
     private static final Color LABEL_COLOR = Color.web("#263527");
     private static final String HUD_FONT = "SF Pixelate";
     private static final Color PLAYER_MARKER = Color.web("#2b6490");
     private static final Color RIVAL_MARKER = Color.web("#a52828");
+    private static final LinearGradient HELMET_GLASS = new LinearGradient(0, 0, 1, 1, true,
+            CycleMethod.NO_CYCLE, new Stop(0, Color.rgb(212, 251, 255, 0.68)),
+            new Stop(0.48, Color.rgb(165, 227, 245, 0.12)),
+            new Stop(1, Color.rgb(55, 167, 204, 0.47)));
     private final SnakeSprites snakeSprites = new SnakeSprites();
     private final Image redCoin = loadCoin("redcoin");
-    private final Image goldCoin = loadCoin("goldcoin");
+    private final Image magnetIcon = loadPickup("magnet");
     private final Canvas board = new Canvas(VISIBLE_CELLS * CELL, VISIBLE_CELLS * CELL);
     private final Label status = new Label();
     private final Label hint = new Label();
     private final BoardPane boardPane = new BoardPane(board, this::redrawBoard);
-    private final EnumMap<ArenaItem, Image> itemIcons = new EnumMap<>(ArenaItem.class);
+    private final Map<ArenaItem, Image> itemIcons = new EnumMap<>(ArenaItem.class);
     private Arena displayedArena;
 
     /** Builds the board and the replay controls shown above it. */
     public ArenaView() {
-        for (ArenaItem item : ArenaItem.values()) {
-            itemIcons.put(item, pickupIcon(item));
-        }
         boardPane.setGridSize(VISIBLE_CELLS, VISIBLE_CELLS, CELL);
         setFocusTraversable(true);
         setStyle("-fx-background-color: white;");
@@ -49,7 +58,7 @@ public final class ArenaView extends BorderPane {
         status.setFont(Font.font(HUD_FONT, 19));
         hint.setTextFill(LABEL_COLOR);
         hint.setFont(Font.font(HUD_FONT, 13));
-        Label controls = new Label("Arrows/WASD: steer   |   M: magnet   |   P: pause   |   Tab: retry   |   Esc: menu");
+        Label controls = new Label("Arrows/WASD: steer   |   P: pause   |   Tab: retry   |   Esc: menu");
         controls.setTextFill(LABEL_COLOR);
         controls.setFont(Font.font(HUD_FONT, 13));
         for (Label label : List.of(status, hint, controls)) {
@@ -57,12 +66,50 @@ public final class ArenaView extends BorderPane {
             label.setWrapText(true);
             label.setTextAlignment(TextAlignment.CENTER);
         }
-        VBox header = new VBox(6, status, hint, controls);
+        VBox header = new VBox(6, status, hint, createItemLegend(), controls);
         header.setAlignment(Pos.CENTER);
         header.setStyle("-fx-background-color: #eef1e0;");
         header.setPadding(new Insets(10, 10, 0, 10));
         setTop(header);
         setCenter(boardPane);
+    }
+
+    /**
+     * Builds the legend from the same images used on the board.
+     * @return panel of pickup images and labels
+     */
+    private FlowPane createItemLegend() {
+        FlowPane legend = new FlowPane(12, 4);
+        legend.setId("arena-item-legend");
+        legend.setAlignment(Pos.CENTER);
+        legend.setMinWidth(0);
+        legend.setPrefWrapLength(345);
+        legend.getChildren().add(legendLabel("Magnet", magnetIcon));
+        for (ArenaItem item : ArenaItem.values()) {
+            Image icon = loadPickup(item.name().toLowerCase(Locale.ROOT));
+            itemIcons.put(item, icon);
+            legend.getChildren().add(legendLabel(switch (item) {
+                case DIAMOND -> "Diamond +2";
+                case HELMET -> "Helmet";
+            }, icon));
+        }
+        return legend;
+    }
+
+    /**
+     * Pairs a pickup's board icon with its English name.
+     * @param name text displayed next to the image
+     * @param icon pickup image shared with the board
+     * @return styled legend label
+     */
+    private Label legendLabel(String name, Image icon) {
+        ImageView graphic = new ImageView(icon);
+        graphic.setFitWidth(20);
+        graphic.setFitHeight(20);
+        Label label = new Label(name, graphic);
+        label.setTextFill(LABEL_COLOR);
+        label.setFont(Font.font(HUD_FONT, 13));
+        return label;
     }
 
     /**
@@ -73,42 +120,33 @@ public final class ArenaView extends BorderPane {
     public void render(Arena arena, String message) {
         status.setText("Level 2: Arena   |   " + arena.getSurvivors() + " / " + arena.getParticipantCount() + " alive");
         int owner = arena.getMagnetOwner();
-        String magnet = owner == 0 ? "   |   Magnet ready (M)" : owner > 0 ? "   |   Robot " + owner + " has M" : "";
-        hint.setText(message + magnet);
+        String magnet = owner == 0 ? "   |   Magnet active"
+                : owner > 0 ? "   |   Robot " + owner + ": magnet active" : "";
+        String helmet = arena.helmetActive(0) ? "   |   Helmet active" : "";
+        hint.setText(message + magnet + helmet);
         displayedArena = arena;
         redrawBoard();
     }
 
+    /**
+     * Converts a world coordinate to the first visible cell on that axis.
+     * @param coordinate player head coordinate
+     * @return start of the centred view, possibly outside the board
+     */
     static int viewportStart(int coordinate) {
-        return coordinate - VISIBLE_CELLS / 2;
+        return Arena.viewportStart(coordinate);
     }
 
     /**
-     * Draws a pickup with its original coin sprite and an item marker.
-     * @param gc drawing surface
-     * @param cell pickup position
-     * @param item the pickup to draw
+     * Loads a dedicated Arena pickup sprite.
+     * @param name resource name without its extension
+     * @return the image shared by the board and legend
      */
-    private void drawItem(GraphicsContext gc, Point cell, ArenaItem item) {
-        drawCoin(gc, itemIcons.get(item), cell);
-        String marker = switch (item) {
-            case DIAMOND -> "D";
-        };
-        drawMarker(gc, cell, marker, Color.web("#263527"));
+    private static Image loadPickup(String name) {
+        return new Image("resources/views/res/arena/" + name + ".png");
     }
 
-    /**
-     * Picks a colour for an item from the original coin pack.
-     * @param item pickup to show
-     * @return the original image assigned to this pickup
-     */
-    private Image pickupIcon(ArenaItem item) {
-        String name = switch (item) {
-            case DIAMOND -> "goldcoin";
-        };
-        return "goldcoin".equals(name) ? goldCoin : loadCoin(name);
-    }
-
+    /** Draws the field, pickups and surviving snakes from the current centred view. */
     private void redrawBoard() {
         Arena arena = displayedArena;
         double scale = boardPane.getCellSize() / CELL;
@@ -135,24 +173,64 @@ public final class ArenaView extends BorderPane {
         for (ArenaItem item : ArenaItem.values()) {
             Point cell = arena.getItemPosition(item);
             if (cell != null) {
-                drawItem(gc, cell, item);
+                drawPickup(gc, itemIcons.get(item), cell);
             }
         }
         Point magnetCell = arena.getMagnet();
         if (magnetCell != null) {
-            drawCoin(gc, goldCoin, magnetCell);
-            drawMarker(gc, magnetCell, "M", Color.web("#604686"));
+            drawPickup(gc, magnetIcon, magnetCell);
         }
-        for (int i = 0; i < arena.getParticipantCount(); i++) {
+        Point[] heads = new Point[arena.getParticipantCount()];
+        for (int i = 0; i < heads.length; i++) {
             List<Point> cells = arena.getCells(i);
             if (cells.isEmpty()) {
                 continue;
             }
             snakeSprites.drawArenaSnake(gc, cells, CELL);
-            Point head = cells.getLast();
+            heads[i] = cells.getLast();
+        }
+        // Paint head overlays above every sprite, with the player's marker last.
+        for (int i = heads.length - 1; i >= 0; i--) {
+            Point head = heads[i];
+            if (head == null) {
+                continue;
+            }
+            if (arena.helmetActive(i)) {
+                drawHelmet(gc, head);
+            }
             drawMarker(gc, head, i == 0 ? "P" : Integer.toString(i),
                     i == 0 ? PLAYER_MARKER : RIVAL_MARKER);
         }
+    }
+
+    /**
+     * Centres a pickup sprite within its board cell.
+     * @param gc drawing surface
+     * @param icon pickup image
+     * @param cell pickup position on the board
+     */
+    private void drawPickup(GraphicsContext gc, Image icon, Point cell) {
+        double inset = (CELL - ITEM_ICON_SIZE) / 2.0;
+        gc.drawImage(icon, cell.x * CELL + inset, cell.y * CELL + inset, ITEM_ICON_SIZE, ITEM_ICON_SIZE);
+    }
+
+    /**
+     * Draws a glass dome over the original head sprite while the shield is active.
+     * @param gc drawing surface
+     * @param head shielded snake's head cell
+     */
+    private void drawHelmet(GraphicsContext gc, Point head) {
+        double x = head.x * CELL;
+        double y = head.y * CELL;
+        gc.save();
+        gc.setFill(HELMET_GLASS);
+        gc.fillOval(x, y, CELL, CELL);
+        gc.setStroke(Color.rgb(53, 131, 163, 0.86));
+        gc.setLineWidth(1.4);
+        gc.strokeOval(x + 1, y + 1, CELL - 2, CELL - 2);
+        gc.setFill(Color.rgb(255, 255, 255, 0.92));
+        gc.fillOval(x + 5, y + 4, 7, 3);
+        gc.restore();
     }
 
     /**

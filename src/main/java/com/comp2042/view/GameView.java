@@ -166,6 +166,7 @@ public class GameView {
         redrawBoard();
     }
 
+    /** Redraws the current Classic board after the scene or game state changes. */
     private void redrawBoard() {
         Snake snek = displayedSnake;
         if (snek == null || board.getCellSize() == 0) {

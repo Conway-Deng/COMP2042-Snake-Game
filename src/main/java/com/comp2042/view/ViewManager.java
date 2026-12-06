@@ -98,10 +98,17 @@ public class ViewManager {
         private double lastSide;
         private boolean resizeQueued;
 
+        /**
+         * Tracks the normal size of a game stage.
+         * @param stage stage whose size is managed
+         */
         private SquareGameWindow(Stage stage) {
             this.stage = stage;
         }
 
+        /**
+         * Listens for stage size and window-mode changes so they can be handled together.
+         */
         private void install() {
             stage.addEventHandler(WindowEvent.WINDOW_SHOWN, event -> queueResize());
             stage.widthProperty().addListener((value, before, after) -> queueResize());
@@ -110,6 +117,7 @@ public class ViewManager {
             stage.fullScreenProperty().addListener((value, before, after) -> queueResize());
         }
 
+        /** Schedules one resize after the current window changes have settled. */
         private void queueResize() {
             if (resizeQueued || !stage.isShowing() || stage.isMaximized() || stage.isFullScreen()) {
                 return;
@@ -118,6 +126,7 @@ public class ViewManager {
             Platform.runLater(this::fitSquare);
         }
 
+        /** Fits a normal game window to a square within the available screen area. */
         private void fitSquare() {
             resizeQueued = false;
             if (!stage.isShowing() || stage.isMaximized() || stage.isFullScreen()) {

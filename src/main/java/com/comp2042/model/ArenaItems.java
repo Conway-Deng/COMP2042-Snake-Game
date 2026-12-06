@@ -12,15 +12,30 @@ final class ArenaItems {
     private final Map<ArenaItem, Point> cells = new EnumMap<>(ArenaItem.class);
     private final Map<ArenaItem, Integer> waits = new EnumMap<>(ArenaItem.class);
 
+    /**
+     * Places a pickup using a copy of its coordinate.
+     * @param item pickup type to place
+     * @param cell position selected by the arena
+     */
     void place(ArenaItem item, Point cell) {
         cells.put(item, new Point(cell));
     }
 
+    /**
+     * Looks up a pickup without exposing its stored position.
+     * @param item pickup type to find
+     * @return a copy of the cell, or null if the pickup is absent
+     */
     Point position(ArenaItem item) {
         Point position = cells.get(item);
         return position == null ? null : new Point(position);
     }
 
+    /**
+     * Looks up a pickup at a board cell.
+     * @param cell cell being checked
+     * @return pickup found there, or null if no pickup occupies the cell
+     */
     ArenaItem at(Point cell) {
         for (var entry : cells.entrySet()) {
             if (entry.getValue().equals(cell)) {
@@ -30,6 +45,11 @@ final class ArenaItems {
         return null;
     }
 
+    /**
+     * Removes the pickup at a cell and starts its respawn delay.
+     * @param cell cell entered by a snake
+     * @return collected pickup, or null if the cell was empty
+     */
     ArenaItem take(Point cell) {
         ArenaItem item = at(cell);
         if (item != null) {
@@ -39,6 +59,10 @@ final class ArenaItems {
         return item;
     }
 
+    /**
+     * Updates respawn delays and finds absent pickups ready to return.
+     * @return pickup types eligible to spawn this turn
+     */
     List<ArenaItem> readyToSpawn() {
         List<ArenaItem> ready = new ArrayList<>();
         for (ArenaItem item : ArenaItem.values()) {
