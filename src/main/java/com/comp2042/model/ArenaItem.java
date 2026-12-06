@@ -5,5 +5,9 @@ public enum ArenaItem {
     /** Adds two segments to the collecting snake. */
     DIAMOND,
     /** Activates one timed collision guard on pickup. */
-    HELMET
+    HELMET,
+    /** Temporarily shortens the time between single-cell moves. */
+    BOOTS,
+    /** Reveals off-screen rivals for a short time. */
+    SCOUT_STONE
 }

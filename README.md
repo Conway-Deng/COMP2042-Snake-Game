@@ -32,11 +32,15 @@ Before chasing a pickup, a robot looks up to three moves ahead for an escape. Ne
 
 The JUnit suite covers score, turn rules, borders, tail rotation, board capacity, coin selection, camera tracking and Arena collisions and steering. The pull request workflow compiles the project, runs tests and generates Javadoc on Windows and Ubuntu.
 
-A diamond adds two segments to the snake that collects it. The Arena legend shows the same pickup icons as the board. Special pickups spawn on free cells and return after a short delay.
+A diamond adds two segments to the snake that collects it. The Arena legend shows the same five pickup icons as the board. Special pickups spawn on free cells and return after a short delay.
 
 A helmet pickup immediately adds a transparent shield for 12 turns, about two seconds of play. It protects against repeated collisions with the outer wall and lets the snake cross rival bodies. The border still stops movement. If the shield runs out while the head still overlaps a rival or the snake is still trying to move into the wall, the snake crashes. Head-on crashes and self-collisions still count. Pausing freezes the shield timer.
 
+Speed boots take effect immediately for the next nine moves. Only the collector speeds up, moving one cell every 130 ms instead of 170 ms (about 1.31 times as fast for 1.17 seconds). The snake can steer between moves, and every move checks walls, snakes and pickups. Pausing freezes the movement clock.
+
 The magnet starts on pickup and lasts about three seconds of play. Each turn it instantly collects every coin up to three cells ahead and three cells to either side of the snake's head. Coins directly to the side count, and each collected coin adds one segment. The range rotates as the snake turns. Players and robots use the same rule.
+
+Pick up the scout stone to reveal every living rival outside your view for 18 turns (about three seconds). Each arrow above the board points from your head towards that rival's current head. The distance uses the larger of the horizontal and vertical gaps. An arrow disappears as its rival enters view or is eliminated. Player and robots use the same 21 × 21 normal view and get the same information from the stone. Robots may move toward the nearest revealed rival when the route is safe. Robots 2 and 4 favour food they can already see.
 
 ## Implemented but Not Working Properly
 

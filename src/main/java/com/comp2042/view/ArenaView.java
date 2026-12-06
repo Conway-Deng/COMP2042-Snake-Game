@@ -12,11 +12,13 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
+import javafx.scene.shape.Polygon;
 import javafx.scene.text.Font;
 import javafx.scene.text.TextAlignment;
 
@@ -44,6 +46,11 @@ public final class ArenaView extends BorderPane {
     private final Image magnetIcon = loadPickup("magnet");
     private final Canvas board = new Canvas(VISIBLE_CELLS * CELL, VISIBLE_CELLS * CELL);
     private final Label status = new Label();
+    private final FlowPane tracker = new FlowPane(14, 4);
+    private final Label scoutStatus = new Label("Scout stone");
+    private static final int PARTICIPANTS = 5;
+    private final Polygon[] scoutArrows = new Polygon[PARTICIPANTS];
+    private final Label[] scoutReadings = new Label[PARTICIPANTS];
     private final Label hint = new Label();
     private final BoardPane boardPane = new BoardPane(board, this::redrawBoard);
     private final Map<ArenaItem, Image> itemIcons = new EnumMap<>(ArenaItem.class);
@@ -66,12 +73,40 @@ public final class ArenaView extends BorderPane {
             label.setWrapText(true);
             label.setTextAlignment(TextAlignment.CENTER);
         }
-        VBox header = new VBox(6, status, hint, createItemLegend(), controls);
+        configureTracker();
+        VBox header = new VBox(6, status, tracker, hint, createItemLegend(), controls);
         header.setAlignment(Pos.CENTER);
         header.setStyle("-fx-background-color: #eef1e0;");
         header.setPadding(new Insets(10, 10, 0, 10));
         setTop(header);
         setCenter(boardPane);
+    }
+
+    /** Creates the scout arrow and distance label for each opponent. */
+    private void configureTracker() {
+        tracker.setId("scout-tracker");
+        tracker.setAlignment(Pos.CENTER);
+        tracker.setMinWidth(0);
+        tracker.setPrefWrapLength(415);
+        tracker.managedProperty().bind(tracker.visibleProperty());
+        scoutStatus.setTextFill(LABEL_COLOR);
+        scoutStatus.setFont(Font.font(HUD_FONT, 13));
+        tracker.getChildren().add(scoutStatus);
+        for (int i = 1; i < scoutArrows.length; i++) {
+            Polygon arrow = new Polygon(-7, -5, 8, 0, -7, 5, -4, 0);
+            arrow.setId("scout-arrow-" + i);
+            arrow.setFill(RIVAL_MARKER);
+            Label reading = new Label();
+            reading.setId("scout-reading-" + i);
+            reading.setTextFill(RIVAL_MARKER);
+            reading.setFont(Font.font(HUD_FONT, 13));
+            HBox indicator = new HBox(5, arrow, reading);
+            indicator.setAlignment(Pos.CENTER_LEFT);
+            indicator.managedProperty().bind(indicator.visibleProperty());
+            tracker.getChildren().add(indicator);
+            scoutArrows[i] = arrow;
+            scoutReadings[i] = reading;
+        }
     }
 
     /**
@@ -91,6 +126,8 @@ public final class ArenaView extends BorderPane {
             legend.getChildren().add(legendLabel(switch (item) {
                 case DIAMOND -> "Diamond +2";
                 case HELMET -> "Helmet";
+                case BOOTS -> "Boots";
+                case SCOUT_STONE -> "Scout stone";
             }, icon));
         }
         return legend;
@@ -123,9 +160,31 @@ public final class ArenaView extends BorderPane {
         String magnet = owner == 0 ? "   |   Magnet active"
                 : owner > 0 ? "   |   Robot " + owner + ": magnet active" : "";
         String helmet = arena.helmetActive(0) ? "   |   Helmet active" : "";
-        hint.setText(message + magnet + helmet);
+        String boots = arena.playerSpeedBoostActive() ? "   |   Speed boost active" : "";
+        hint.setText(message + magnet + helmet + boots);
+        showTracker(arena);
         displayedArena = arena;
         redrawBoard();
+    }
+
+    /**
+     * Updates the arrows and distances for the player’s current scout targets.
+     * @param arena match state after the current turn
+     */
+    private void showTracker(Arena arena) {
+        tracker.setVisible(arena.isScanning(0));
+        Map<Integer, Point> rivals = arena.scoutRivals(0);
+        scoutStatus.setText(rivals.isEmpty() ? "Scout stone: no rivals outside your view" : "Scout stone");
+        Point player = arena.getPlayerHead();
+        for (int i = 1; i < scoutArrows.length; i++) {
+            Point target = rivals.get(i);
+            Polygon arrow = scoutArrows[i];
+            arrow.getParent().setVisible(target != null);
+            if (target != null) {
+                arrow.setRotate(Math.toDegrees(Math.atan2(target.y - player.y, target.x - player.x)));
+                scoutReadings[i].setText("Robot " + i + " · " + Arena.scoutDistance(player, target) + " cells");
+            }
+        }
     }
 
     /**

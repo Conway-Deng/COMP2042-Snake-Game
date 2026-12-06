@@ -2,7 +2,9 @@ package com.comp2042.model;
 
 import java.awt.Point;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -13,11 +15,17 @@ public final class Arena {
     public static final int SIZE = 40;
     /** Width and height shown by the follow camera. */
     public static final int VIEW_SIZE = 21;
+    /** Length of one clock pulse in milliseconds. */
+    public static final int CLOCK_PULSE_MS = 10;
+    private static final int NORMAL_MOVE_PULSES = 17;
+    private static final int FAST_MOVE_PULSES = 13;
+    private static final int FAST_MOVES = 9;
     private static final int STARTING_COINS = 14;
     private static final int MAGNET_RANGE = 3;
     private static final int MAGNET_DELAY = 16;
     private static final int MAGNET_TICKS = 18;
     private static final int HELMET_TICKS = 12;
+    private static final int SCOUT_TICKS = 18;
     private static final int RIVAL_RANGE = 5;
     private static final int MAGNET_PURSUIT_RANGE = 5;
     private static final int LOOKAHEAD_STEPS = 3;
@@ -28,8 +36,13 @@ public final class Arena {
     private final List<Point> coins = new ArrayList<>();
     private final PickupEffect magnet = new PickupEffect();
     private final PickupEffect helmet = new PickupEffect();
+    private final PickupEffect boots = new PickupEffect();
+    private final PickupEffect scout = new PickupEffect();
     private final boolean[] alive;
     private final char[] headings;
+    private final int[] nextMove;
+    private final boolean[] wallBlocked;
+    private int pulse;
     private final Random random;
     private final int coinTarget;
     private final Obstacle walls;
@@ -89,6 +102,9 @@ public final class Arena {
         walls = new Obstacle(SIZE, SIZE);
         survivors = starts.size();
         alive = new boolean[survivors];
+        nextMove = new int[survivors];
+        Arrays.fill(nextMove, NORMAL_MOVE_PULSES);
+        wallBlocked = new boolean[survivors];
         for (int i = 0; i < starts.size(); i++) {
             snakes.add(new Snake(SIZE, SIZE, false, walls, starts.get(i), headings[i]));
             recentHeads.add(new ArrayList<>(List.of(new Point(starts.get(i)))));
@@ -110,16 +126,66 @@ public final class Arena {
         if (getResult() != Result.PLAYING) {
             return;
         }
-        char[] chosen = headings.clone();
-        if (playerTurn != Snake.opposite(headings[0])) {
-            chosen[0] = playerTurn;
+        resolveMoves(chooseMoves(playerTurn, false));
+    }
+
+    /**
+     * Advances the clock and moves each snake that is due. Snakes due together
+     * still collide against the same board state.
+     * @param playerTurn requested player direction
+     * @return whether movement or an equipment update needs to be drawn
+     */
+    public boolean advanceClock(char playerTurn) {
+        if (getResult() != Result.PLAYING) {
+            return false;
         }
-        for (int i = 1; i < snakes.size(); i++) {
-            if (alive[i]) {
-                chosen[i] = chooseRobotTurn(i);
+        pulse++;
+        boolean normalTurn = pulse % NORMAL_MOVE_PULSES == 0;
+        boolean movementDue = false;
+        for (int i = 0; i < nextMove.length; i++) {
+            movementDue |= alive[i] && nextMove[i] == pulse;
+        }
+        if (!normalTurn && !movementDue) {
+            return false;
+        }
+        if (movementDue) {
+            char[] chosen = chooseMoves(playerTurn, true);
+            resolveTurn(chosen, normalTurn);
+            for (int i = 0; i < chosen.length; i++) {
+                if (chosen[i] != 0) {
+                    nextMove[i] = pulse + (boots.heldBy(i) ? FAST_MOVE_PULSES : NORMAL_MOVE_PULSES);
+                }
+            }
+        } else {
+            finishArenaTurn(true, magnet.owner());
+        }
+        return true;
+    }
+
+    /**
+     * Checks the player's schedule before the next clock pulse is applied.
+     * @return whether the next pulse consumes the player's pending steering input
+     */
+    public boolean playerMovesOnNextPulse() {
+        return alive[0] && nextMove[0] == pulse + 1;
+    }
+
+    /**
+     * Chooses directions from the current board before moving any snake.
+     * @param playerTurn requested player direction
+     * @param scheduled whether to skip snakes that are not due on this pulse
+     * @return directions in participant order, with zero for snakes that stay put
+     */
+    private char[] chooseMoves(char playerTurn, boolean scheduled) {
+        char[] chosen = new char[snakes.size()];
+        for (int i = 0; i < chosen.length; i++) {
+            if (alive[i] && (!scheduled || nextMove[i] == pulse)) {
+                chosen[i] = i == 0
+                        ? (playerTurn == Snake.opposite(headings[0]) ? headings[0] : playerTurn)
+                        : chooseRobotTurn(i);
             }
         }
-        resolveMoves(chosen);
+        return chosen;
     }
 
     /**
@@ -177,6 +243,7 @@ public final class Arena {
         List<Point> body = getCells(index);
         // At equal lengths, robots 2 and 4 are more willing to pick up a coin.
         boolean prefersFood = index % 2 == 0;
+        Point scoutTarget = nearestScoutHead(index, head);
         for (char direction : DIRECTIONS) {
             if (direction == Snake.opposite(headings[index])) {
                 continue;
@@ -193,6 +260,9 @@ public final class Arena {
             int tactic = movePriority(head, next, safety >= 2 && smallerInterceptions.contains(next),
                     safety >= 2 && equalInterceptions.contains(next), smallerRivals, prefersFood);
             int distance = visiblePickupDistance(head, next);
+            if (scoutTarget != null && (!prefersFood || distance == SIZE * 2)) {
+                distance = distanceBetween(next, scoutTarget);
+            }
             int openSides = openWallSides(next);
             boolean betterSpace = openSides > bestOpenSides
                     || openSides == bestOpenSides && direction == headings[index];
@@ -359,24 +429,58 @@ public final class Arena {
     }
 
     /**
-     * Resolves one whole turn by moving all snakes together.
-     * Pickup effects and timers are updated after movement.
+     * Checks whether the player currently has faster movement.
+     * @return whether the player's speed boots are active
+     */
+    public boolean playerSpeedBoostActive() {
+        return boots.heldBy(0);
+    }
+
+    /**
+     * Resolves one regular turn using the supplied directions.
      * @param directions chosen direction for each participant
      */
     void resolveMoves(char[] directions) {
-        boolean[] wallBlocked = new boolean[snakes.size()];
-        resolveStep(directions, wallBlocked);
-        if (magnet.owner() >= 0 && getResult() == Result.PLAYING) {
+        resolveTurn(directions, true);
+    }
+
+    /**
+     * Moves due snakes by one cell and consumes one boosted move if the boots holder was due.
+     * @param directions chosen directions for this update
+     * @param normalTurn whether the regular equipment timer is due
+     */
+    private void resolveTurn(char[] directions, boolean normalTurn) {
+        int speedOwner = boots.owner();
+        int previousMagnetOwner = magnet.owner();
+        resolveStep(directions, normalTurn);
+        if (speedOwner >= 0 && directions[speedOwner] != 0 && boots.heldBy(speedOwner)) {
+            boots.endTurn();
+        }
+        finishArenaTurn(normalTurn, previousMagnetOwner);
+    }
+
+    /**
+     * Updates pickups and timers after movement or on a regular clock beat.
+     * @param normalTurn whether the regular equipment timer is due
+     * @param previousMagnetOwner magnet holder before this update
+     */
+    private void finishArenaTurn(boolean normalTurn, int previousMagnetOwner) {
+        if (magnet.owner() >= 0 && getResult() == Result.PLAYING
+                && (normalTurn || magnet.owner() != previousMagnetOwner)) {
             collectMagnetCoins();
             if (magnet.endTurn() >= 0) {
                 movesUntilMagnet = MAGNET_DELAY;
             }
         }
-        finishEquipmentTurn(wallBlocked);
+        if (normalTurn) {
+            finishEquipmentTurn(wallBlocked);
+        }
         refillCoins();
-        spawnMagnetWhenReady();
-        if (getResult() == Result.PLAYING) {
-            spawnItems();
+        if (normalTurn) {
+            spawnMagnetWhenReady();
+            if (getResult() == Result.PLAYING) {
+                spawnItems();
+            }
         }
     }
 
@@ -385,13 +489,14 @@ public final class Arena {
      * crashes.
      * @param directions directions in participant order, with zero for a participant that stays in
      *   place
-     * @param wallBlocked records each snake held at a wall by its helmet this turn
+     * @param normalTurn whether pickup timers also count down after this step
      */
-    private void resolveStep(char[] directions, boolean[] wallBlocked) {
+    private void resolveStep(char[] directions, boolean normalTurn) {
         Point[] destinations = new Point[snakes.size()];
         boolean[] crashes = new boolean[snakes.size()];
         for (int i = 0; i < snakes.size(); i++) {
             if (alive[i] && directions[i] != 0) {
+                wallBlocked[i] = false;
                 Point destination = Snake.nextCell(snakes.get(i).getHead(), directions[i]);
                 if (helmetActive(i) && isWall(destination)) {
                     wallBlocked[i] = true;
@@ -424,8 +529,14 @@ public final class Arena {
                 boolean coin = coins.remove(destinations[i]);
                 snake.finishMove(coin || pickup == ArenaItem.DIAMOND);
                 // Helmet and scout get their full duration after the pickup turn.
+                if (pickup == ArenaItem.SCOUT_STONE) {
+                    scout.activate(i, SCOUT_TICKS + (normalTurn ? 1 : 0));
+                }
+                if (pickup == ArenaItem.BOOTS) {
+                    boots.activate(i, FAST_MOVES);
+                }
                 if (pickup == ArenaItem.HELMET) {
-                    helmet.activate(i, HELMET_TICKS + 1);
+                    helmet.activate(i, HELMET_TICKS + (normalTurn ? 1 : 0));
                 }
                 if (pickup == ArenaItem.DIAMOND) {
                     snake.growBy(1);
@@ -450,6 +561,7 @@ public final class Arena {
      * @param wallBlocked whether each snake was held against a wall this turn
      */
     private void finishEquipmentTurn(boolean[] wallBlocked) {
+        scout.endTurn();
         int expiredHelmet = helmet.endTurn();
         if (expiredHelmet >= 0 && (wallBlocked[expiredHelmet]
                 || opponentOccupies(expiredHelmet, snakes.get(expiredHelmet).getHead()))) {
@@ -472,6 +584,8 @@ public final class Arena {
             movesUntilMagnet = MAGNET_DELAY;
         }
         helmet.clearFor(index);
+        boots.clearFor(index);
+        scout.clearFor(index);
     }
 
     /**
@@ -505,6 +619,66 @@ public final class Arena {
         int left = viewportStart(observer.x);
         int top = viewportStart(observer.y);
         return target.x >= left && target.x < left + VIEW_SIZE && target.y >= top && target.y < top + VIEW_SIZE;
+    }
+
+    /**
+     * Selects the closest rival head revealed outside the normal view.
+     * @param index participant using the scout stone
+     * @param head current head cell of that participant
+     * @return the revealed head position, or null if no rival is revealed
+     */
+    private Point nearestScoutHead(int index, Point head) {
+        Point nearest = null;
+        int bestDistance = Integer.MAX_VALUE;
+        for (Point other : scoutRivals(index).values()) {
+            int distance = scoutDistance(head, other);
+            if (distance < bestDistance) {
+                nearest = other;
+                bestDistance = distance;
+            }
+        }
+        return nearest;
+    }
+
+    /**
+     * Checks whether a living participant can use scout information during the match.
+     * @param index observer index, with zero for the player
+     * @return whether the observer has active scout information
+     */
+    public boolean isScanning(int index) {
+        return getResult() == Result.PLAYING && scout.heldBy(index);
+    }
+
+    /**
+     * Finds the opponents revealed by the active scout stone.
+     * @param index observer index, with zero for the player
+     * @return copies of every living off-screen rival's head, in participant order, during a scan
+     */
+    public Map<Integer, Point> scoutRivals(int index) {
+        if (!isScanning(index)) {
+            return Map.of();
+        }
+        Map<Integer, Point> rivals = new LinkedHashMap<>();
+        Point observer = snakes.get(index).getHead();
+        for (int i = 0; i < snakes.size(); i++) {
+            if (i != index && alive[i]) {
+                Point head = snakes.get(i).getHead();
+                if (!onScreen(observer, head)) {
+                    rivals.put(i, head);
+                }
+            }
+        }
+        return rivals;
+    }
+
+    /**
+     * Uses the larger axis difference as the range of a square on the grid.
+     * @param observer current head of the observer
+     * @param rival current head of the rival
+     * @return distance shown by the scout stone in cells
+     */
+    public static int scoutDistance(Point observer, Point rival) {
+        return Math.max(Math.abs(rival.x - observer.x), Math.abs(rival.y - observer.y));
     }
 
     /** Spawns special pickups whose respawn delays have expired. */
