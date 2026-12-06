@@ -29,7 +29,10 @@ public final class ArenaController {
         this.view = view;
         this.stage = stage;
         timer.setCycleCount(Animation.INDEFINITE);
-        stage.setOnHidden(event -> timer.stop());
+        stage.setOnHidden(event -> {
+            timer.stop();
+            view.finishMovement();
+        });
         reset();
     }
 
@@ -51,6 +54,7 @@ public final class ArenaController {
         } else if (key == KeyCode.P && timer.getStatus() == Animation.Status.RUNNING) {
             timer.pause();
             view.render(arena, "Paused. Use arrows or WASD to resume.");
+            view.finishMovement();
         } else if (key.isArrowKey() && arena.getResult() == Arena.Result.PLAYING) {
             KeyCode next = GameController.directionAfterPress(lastMove, requested, key);
             if (next != null) {

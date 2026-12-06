@@ -9,38 +9,49 @@
 1. Install a **64-bit JDK 25**. On Windows, set `JAVA_HOME` to the JDK folder containing `bin` and add `%JAVA_HOME%\bin` to your user `Path`. Open a new PowerShell window and check `Test-Path "$env:JAVA_HOME\bin\javac.exe"` returns `True`. Check `java -version` and `javac -version` in a terminal. The Windows build was tested with JDK 25.0.2, Maven Wrapper 3.9.9 and JavaFX 25.0.1. The compiler release is 21. Use JDK 25 to reproduce this build and run its JavaFX libraries.
 2. Unzip the project and open the **snake-game** folder containing `pom.xml` in IntelliJ IDEA. Select JDK 25 as the project SDK and Maven runner JDK. The wrapper downloads Maven and any missing dependencies on the first build.
 3. In that folder run `.\mvnw.cmd clean test` in PowerShell. This compiles the sources and runs the JUnit tests. On macOS or Linux use `sh ./mvnw clean test`.
-4. Start the game with `.\mvnw.cmd javafx:run` on Windows or `sh ./mvnw javafx:run` on macOS or Linux. In IntelliJ the same goal is under **Maven → Plugins → javafx → javafx:run**. Select Start to begin Level 1.
-5. To regenerate the linked class and method documentation, run `.\mvnw.cmd javadoc:javadoc` and open `Javadoc/apidocs/index.html` in the project. The submission's standalone documentation starts at `Javadoc/index.html`.
+4. Start the game with `.\mvnw.cmd javafx:run` on Windows or `sh ./mvnw javafx:run` on macOS or Linux. In IntelliJ the same goal is under **Maven → Plugins → javafx → javafx:run**. Choose a difficulty and select **Start** to begin Level 1. Normal is selected by default.
+5. To regenerate the linked class and method documentation, run `.\mvnw.cmd javadoc:javadoc` on Windows or `sh ./mvnw javadoc:javadoc` on macOS or Linux and open `Javadoc/apidocs/index.html` in the project. The submission's standalone documentation starts at `Javadoc/index.html`.
 
 ## Implemented and Working Properly
 
-| What to try | What happens |
+### Classic and Arena
+
+Open the difficulty selector above **Start** to choose Easy, Normal or Hard. Normal is selected when the application opens. Easy and Normal move once about every 118 ms. Easy wraps at the edge of the board. Hard moves once about every 77 ms and shares Normal's wall rules. A blue coin temporarily allows wrapping on Normal and Hard. All three difficulties can hit an obstacle or the snake's own body.
+
+| Stage | How to play | Goal |
+|---|---|---|
+| Level 1 · Classic | On the 20 × 20 board, press Left, Up or Down (A, W or S) to start. Collect red, gold, blue, rainbow and silver in order. Each appears in a random free cell. Gold gives extra points, blue allows wrapping, rainbow speeds up movement and silver places obstacles. | Collect the five colours in one run to unlock **Next Level**. Continue collecting random coins or enter Arena. Filling the playable board wins Classic. |
+| Level 2 · Arena | You are the green snake marked with a blue **P**. Four robots, marked in red, compete on the same open 40 × 40 field. The 21 × 21 camera follows your head. Each coin grows a snake by one segment. A snake that crashes leaves coins behind. | Use your body to cut off rivals and survive the other four snakes. Two heads entering the same cell both crash. If the player dies with a surviving rival, it is a loss. If all remaining snakes die on the same step, it is a draw. |
+
+In Classic, silver can appear again through random selection when the board has no obstacles. Tab clears obstacles and points and keeps the selected difficulty. An earned Arena unlock also survives Tab. Esc returns to the menu, where Start begins a fresh session. Classic pickups play the supplied sound at the menu volume.
+
+Both levels support arrows and WASD. P pauses, a valid direction resumes, Tab restarts and Esc returns to the menu. Drag the window to resize it or use plus and minus to enter or leave full screen. Both levels draw the starter sprites, keep cells square and centre the board. In Arena, space beyond the field is shown in black.
+
+### Arena pickups and opponents
+
+Pickups take effect as soon as a snake reaches them. Players and robots follow the same pickup and collision rules.
+
+| Pickup | Effect |
 |---|---|
-| Level 1: Classic | Classic Snake on a 20 × 20 board. Left, Up or Down (A, W or S) starts movement from the initial position. Collect coins for points and avoid walls, obstacles and your body. Gold gives extra points, rainbow increases speed temporarily, blue permits a temporary border crossing, and silver creates obstacles. |
-| Level 2: Arena | Enter an open 40 × 40 field. The 21 × 21 camera keeps P at its centre and fills the area outside the map with black. Only the outer border is a wall. Steer P against four robots. Arena uses the original green snake and coin artwork on the same cream board as Classic. A blue P marks the player and red numbers mark the rivals. Coins grow the snake. Any snake can use its body to cut off any rival. Two heads entering the same cell both crash. Eliminated snakes drop coins that any survivor can collect. Each pickup activates when a snake collects it. Survive as the last snake to win. |
-| Controls | Arrow keys and WASD steer and reject a direct reversal. P shows a pause message, a valid direction key resumes, Tab retries the current round and Esc returns to the menu. Drag an edge to resize the square game window. Maximize the window or use plus and minus to switch full screen on or off. The board stays centred with square cells. |
-| Coin sound | Set Volume in the menu before starting. Classic pickups play the supplied clip at the chosen level. Zero mutes it. |
-| Classic restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |
+| Diamond | Adds two segments. |
+| Magnet | For about three seconds, collects coins up to three cells ahead and three to either side, including coins directly to either side. Each coin adds a segment. |
+| Glass helmet | For about two seconds, it lets a snake cross rival bodies and stops it at the border. When protection expires, a snake still overlapping a rival or pushing against the wall crashes. Self-collisions and head-on crashes still count. |
+| Speed boots | The collector moves one cell every 80 ms for 15 moves (about 1.20 s). Other snakes keep their normal 120 ms interval. These intervals are close to Classic Normal (118 ms) and its rainbow-coin boost (74 ms). There is time to turn between moves. |
+| Scout stone | For about three seconds, arrows track living rivals outside the usual view. Each reading shows the larger of the horizontal and vertical gaps in cells. A rival entering view or leaving the match loses its arrow. |
 
-Level 1 presents the original coin colours one at a time, in this order: red, gold, blue, rainbow and silver. Each coin appears in a random free cell. Silver comes last so you can try the other colours before walls appear. Collect all five in one run to reveal **Next Level**. The board keeps moving and returns to random coins, so you can keep playing Classic or click through to Arena. The unlock remains available after Tab in the same session. Returning to the menu and selecting Start begins a new session.
+Robots check up to three moves ahead before chasing a pickup or trying to cut off a rival. They give larger snakes room and prioritise the shortest nearby rival when a safe attack is available. If the shortest rivals are equally long, the closer one takes priority. Each robot chooses from the visible board independently, so two can approach the same rival or even collide while trying. Robots can intercept either the player or another robot. At equal lengths, robots 1 and 3 favour interceptions, while robots 2 and 4 favour nearby food. A scout stone also lets a robot locate off-screen rivals. Pausing freezes the match clock and timed effects.
 
-In Arena, the robots look for nearby pickups and prefer a safe route to the magnet. They give longer rivals more space and try to cross in front of shorter rivals when they can safely cut off a route. At equal lengths, robots 1 and 3 are more likely to try an interception, and robots 2 and 4 give an immediate coin higher priority.
+Arena checks the destination against the grid at the start of the move. An unprotected head that enters an occupied body or tail cell crashes on that move, even if the tail would have moved away. A glass helmet can cross an opponent's body or hold the snake at the outside wall, and it cannot protect against self-collisions or head-on crashes. The view draws 110 ms transitions for normal movement and 70 ms for boosted movement, keeping the player's head centred as the board scrolls.
 
-Arena ends in a win if P is the only survivor, a loss if P crashes while any robot survives, or a draw if all remaining snakes crash in the same step. The result appears above the board. Press Tab to start another match.
+### Checking the changes
 
-Before chasing a pickup, a robot looks up to three moves ahead for an escape. Near an outside wall it can turn left or right. When two routes are equally safe, it avoids cells it has repeatedly visited, helping it break out of short loops. A snake with no legal way out is eliminated under the usual collision rules.
+The final suite runs 92 JUnit test cases. Each pull request to master runs the build, tests and Javadoc on Windows and Ubuntu.
 
-The JUnit suite covers score, turn rules, borders, tail rotation, board capacity, coin selection, camera tracking and Arena collisions and steering. The pull request workflow compiles the project, runs tests and generates Javadoc on Windows and Ubuntu.
-
-A diamond adds two segments to the snake that collects it. The Arena legend shows the same five pickup icons as the board. Special pickups spawn on free cells and return after a short delay.
-
-A helmet pickup immediately adds a transparent shield for 12 turns, about two seconds of play. It protects against repeated collisions with the outer wall and lets the snake cross rival bodies. The border still stops movement. If the shield runs out while the head still overlaps a rival or the snake is still trying to move into the wall, the snake crashes. Head-on crashes and self-collisions still count. Pausing freezes the shield timer.
-
-Speed boots take effect immediately for the next nine moves. Only the collector speeds up, moving one cell every 130 ms instead of 170 ms (about 1.31 times as fast for 1.17 seconds). The snake can steer between moves, and every move checks walls, snakes and pickups. Pausing freezes the movement clock.
-
-The magnet starts on pickup and lasts about three seconds of play. Each turn it instantly collects every coin up to three cells ahead and three cells to either side of the snake's head. Coins directly to the side count, and each collected coin adds one segment. The range rotates as the snake turns. Players and robots use the same rule.
-
-Pick up the scout stone to reveal every living rival outside your view for 18 turns (about three seconds). Each arrow above the board points from your head towards that rival's current head. The distance uses the larger of the horizontal and vertical gaps. An arrow disappears as its rival enters view or is eliminated. Player and robots use the same 21 × 21 normal view and get the same information from the stone. Robots may move toward the nearest revealed rival when the route is safe. Robots 2 and 4 favour food they can already see.
+| Design decision | Where to inspect it | How it is checked |
+|---|---|---|
+| Keep image loading in the view so movement rules can run without a game window. | `model/Snake.java`, `view/SnakeSprites.java`, `view/GameView.java` | `SnakeTest` covers growth, self-collision and edge wrapping. `GameViewTest` checks the tail direction after crossing an edge. |
+| Keep coin creation in one place and let each coin subclass describe its reward. | `model/CoinFactory.java` and the four `Coin` subclasses | `CoinFactoryTest` checks fixed rolls and the silver rule. `LevelProgressTest` checks the five colours and unlock on all three difficulties. |
+| Resolve all snakes due on the same step against one board before updating survivors. | `model/Arena.java` | `ArenaTest` checks simultaneous crashes and match results. `ArenaItemTest` checks shield expiry, faster movement and tracking live rivals. |
 
 ## Implemented but Not Working Properly
 
@@ -48,7 +59,7 @@ No reproducible fault was observed in the routes above. Audio clip loading was c
 
 ## Features Not Implemented
 
-There is no difficulty selector in the menu. Classic uses the starter's normal setting.  Volume is kept while the menu is open and resets to its default when the application is relaunched.
+Difficulty and volume are kept for the current session. Saving preferences to disk was left out because both settings can be chosen in the menu before each game.
 
 ## New Java Classes
 
@@ -56,9 +67,14 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 
 | Class or test file | Purpose |
 |---|---|
+| `model/ArenaItem.java`, `model/ArenaItems.java` | Identify diamond, helmet, boots and scout pickups and track their positions and respawn delays. Arena manages the magnet position separately. |
+| `model/PickupEffect.java` | Tracks the holder and remaining turns of each Arena effect, with `-1` for an inactive effect. |
+| `model/ArenaItemTest.java` | Checks pickup effects, competition and timing using fixed starts. |
+| `model/PickupEffectTest.java` | Checks effect expiry and independent owners. |
 | `model/Arena.java` | Moves participants together, resolves crashes and places coins. |
 | `controller/ArenaController.java` | Starts and retries matches and handles keyboard input. |
 | `view/ArenaView.java` | Draws the area around the player, the world boundary, pickups and match controls. |
+| `view/SnakeMotion.java` | Computes the drawing position between two grid moves so the board can scroll with the player. |
 | `view/SnakeSprites.java` | Shares the starter artwork and sprite drawing across both game views. |
 | `view/BoardPane.java` | Fits the Classic and Arena canvases to the available space. |
 | `model/ArenaTest.java` | Checks safe starts, collisions, competition between robots, steering priorities, dropped coins and magnet use. |
@@ -80,9 +96,9 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | File under the production path above | Change and reason |
 |---|---|
 | `Main.java`, `view/ViewManager.java` | Updated references after moving the classes into packages and documented the entry point and the two windows. The menu is still loaded from FXML. |
-| `controller/MainMenuController.java` | Starts Level 1, switches the same window to Arena on request and returns to the existing menu when the window closes. |
+| `controller/MainMenuController.java` | Starts Level 1 with the chosen original difficulty, switches the same window to Arena on request and returns to the existing menu when the window closes. |
 | `controller/GameController.java` | Keeps input private, rejects reversals, delegates coin creation and advances a round one tick at a time. Retry resets the snake, obstacles and target. |
-| `view/GameView.java` | Owns sprites, board drawing, overlays and status. Each frame reads the body positions once and rotates the canvas around the centre of each cell to draw its sprite. This avoids creating a new image for every segment on each move. Score and controls sit above the board. |
+| `view/GameView.java` | Draws the board, overlays and status, using the original images shared through `SnakeSprites`. Each frame reads the body positions once and rotates the canvas around each sprite's centre. This avoids creating a new image for every segment on each move. Score and controls sit above the board. |
 | `model/Snake.java` | Calculates movement and collisions without loading JavaFX images. Position accessors return copies so outside code cannot move the snake by changing a returned point. |
 | `model/Game.java` | Tracks pickups and points, adjusts the Classic win target for obstacles and remembers when Level 2 is unlocked. |
 | `model/Obstacle.java` | Chooses in-bounds, unoccupied cells for random obstacles. |

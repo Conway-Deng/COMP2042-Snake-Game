@@ -186,6 +186,32 @@ class ArenaTest {
     }
 
     @Test
+    void robotsChooseIndependentlyAndCrashWhenTheyAimAtTheSameCell() {
+        Arena arena = new Arena(List.of(new Point(2, 4), new Point(4, 3), new Point(30, 30), new Point(4, 5)),
+                new char[]{'R', 'L', 'U', 'R'}, List.of(new Point(5, 3), new Point(6, 5)), null, new Random(1));
+
+        assertEquals('D', arena.chooseRobotTurn(1));
+        assertEquals('U', arena.chooseRobotTurn(3));
+        arena.step('R');
+
+        assertTrue(arena.getCells(1).isEmpty());
+        assertTrue(arena.getCells(3).isEmpty());
+    }
+
+    @Test
+    void robotApproachesTheShortestRivalRatherThanTheCloserLargerOne() {
+        Arena arena = new Arena(List.of(new Point(12, 12), new Point(10, 11), new Point(7, 11)),
+                new char[]{'U', 'U', 'L'}, List.of(new Point(12, 11)), null, new Random(1),
+                java.util.Map.of(ArenaItem.DIAMOND, new Point(10, 10)));
+        arena.resolveMoves(new char[]{'U', 'U', 0});
+
+        assertEquals(4, arena.getCells(1).size());
+        assertEquals(3, arena.getCells(0).size());
+        assertEquals(2, arena.getCells(2).size());
+        assertEquals('L', arena.chooseRobotTurn(1));
+    }
+
+    @Test
     void foragerTakesASafeCoinWhileHunterWouldCutOffTheRival() {
         Arena arena = new Arena(List.of(new Point(2, 4), new Point(30, 30), new Point(4, 3)), new char[]{'R', 'U', 'D'},
                 List.of(new Point(5, 3), new Point(10, 10)), null, new Random(1));

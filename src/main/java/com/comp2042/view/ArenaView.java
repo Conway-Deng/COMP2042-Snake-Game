@@ -3,7 +3,9 @@ package com.comp2042.view;
 import com.comp2042.model.Arena;
 import com.comp2042.model.ArenaItem;
 
+import javafx.animation.AnimationTimer;
 import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -23,6 +25,7 @@ import javafx.scene.text.Font;
 import javafx.scene.text.TextAlignment;
 
 import java.awt.Point;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -54,6 +57,22 @@ public final class ArenaView extends BorderPane {
     private final Label hint = new Label();
     private final BoardPane boardPane = new BoardPane(board, this::redrawBoard);
     private final Map<ArenaItem, Image> itemIcons = new EnumMap<>(ArenaItem.class);
+    private final List<SnakeMotion> motions = new ArrayList<>();
+    private final Font markerFont = Font.font(8);
+    private final AnimationTimer movement = new AnimationTimer() {
+        /**
+         * Paints a transition on a JavaFX frame until all snakes reach their cells.
+         * @param now timestamp supplied by the JavaFX animation clock
+         */
+        @Override
+        public void handle(long now) {
+            if (movementInProgress()) {
+                redrawBoard();
+            } else {
+                finishMovement();
+            }
+        }
+    };
     private Arena displayedArena;
 
     /** Builds the board and the replay controls shown above it. */
@@ -163,8 +182,49 @@ public final class ArenaView extends BorderPane {
         String boots = arena.playerSpeedBoostActive() ? "   |   Speed boost active" : "";
         hint.setText(message + magnet + helmet + boots);
         showTracker(arena);
+        updateDrawingPositions(arena);
+    }
+
+    /**
+     * Updates the shapes after a logic step and redraws while their transitions are active.
+     * @param arena current match state
+     */
+    private void updateDrawingPositions(Arena arena) {
+        boolean sameMatch = displayedArena == arena;
         displayedArena = arena;
+        if (!sameMatch || arena.getResult() != Arena.Result.PLAYING) {
+            finishMovement();
+            return;
+        }
+        long now = System.nanoTime();
+        for (int i = 0; i < motions.size(); i++) {
+            motions.set(i, motions.get(i).updated(arena.getCells(i), now, arena.speedBoostActive(i)));
+        }
         redrawBoard();
+        if (movementInProgress()) {
+            movement.start();
+        }
+    }
+
+    /** Ends visual transitions at the committed cells when play stops or the match changes. */
+    public void finishMovement() {
+        movement.stop();
+        motions.clear();
+        if (displayedArena != null) {
+            for (int i = 0; i < displayedArena.getParticipantCount(); i++) {
+                motions.add(SnakeMotion.settled(displayedArena.getCells(i)));
+            }
+            redrawBoard();
+        }
+    }
+
+    /**
+     * Checks whether a snake is still moving between two drawing positions.
+     * @return true while at least one transition needs another frame
+     */
+    private boolean movementInProgress() {
+        long now = System.nanoTime();
+        return motions.stream().anyMatch(motion -> motion.progress(now) < 1);
     }
 
     /**
@@ -192,8 +252,8 @@ public final class ArenaView extends BorderPane {
      * @param coordinate player head coordinate
      * @return start of the centred view, possibly outside the board
      */
-    static int viewportStart(int coordinate) {
-        return Arena.viewportStart(coordinate);
+    static double viewportStart(double coordinate) {
+        return coordinate - VISIBLE_CELLS / 2;
     }
 
     /**
@@ -209,21 +269,25 @@ public final class ArenaView extends BorderPane {
     private void redrawBoard() {
         Arena arena = displayedArena;
         double scale = boardPane.getCellSize() / CELL;
-        if (arena == null || scale == 0) {
+        if (arena == null || motions.isEmpty() || scale == 0) {
             return;
         }
         GraphicsContext gc = board.getGraphicsContext2D();
         gc.setTransform(scale, 0, 0, scale, 0, 0);
         gc.setFill(Color.BLACK);
         gc.fillRect(0, 0, VISIBLE_CELLS * CELL, VISIBLE_CELLS * CELL);
-        Point focus = arena.getPlayerHead();
-        int left = viewportStart(focus.x);
-        int top = viewportStart(focus.y);
+        long now = System.nanoTime();
+        SnakeMotion player = motions.getFirst();
+        Point playerHead = arena.getPlayerHead();
+        Point2D focus = player.to().isEmpty() ? new Point2D(playerHead.x, playerHead.y)
+                : player.position(player.to().size() - 1, player.progress(now));
+        double left = viewportStart(focus.getX());
+        double top = viewportStart(focus.getY());
         gc.translate(-left * CELL, -top * CELL);
-        int mapLeft = Math.max(0, left);
-        int mapTop = Math.max(0, top);
-        int mapRight = Math.min(Arena.SIZE, left + VISIBLE_CELLS);
-        int mapBottom = Math.min(Arena.SIZE, top + VISIBLE_CELLS);
+        double mapLeft = Math.max(0, left);
+        double mapTop = Math.max(0, top);
+        double mapRight = Math.min(Arena.SIZE, left + VISIBLE_CELLS);
+        double mapBottom = Math.min(Arena.SIZE, top + VISIBLE_CELLS);
         gc.setFill(SnakeSprites.BOARD_COLOR);
         gc.fillRect(mapLeft * CELL, mapTop * CELL, (mapRight - mapLeft) * CELL, (mapBottom - mapTop) * CELL);
         for (Point coin : arena.getCoins()) {
@@ -239,18 +303,19 @@ public final class ArenaView extends BorderPane {
         if (magnetCell != null) {
             drawPickup(gc, magnetIcon, magnetCell);
         }
-        Point[] heads = new Point[arena.getParticipantCount()];
-        for (int i = 0; i < heads.length; i++) {
-            List<Point> cells = arena.getCells(i);
-            if (cells.isEmpty()) {
+        Point2D[] heads = new Point2D[motions.size()];
+        for (int i = 0; i < motions.size(); i++) {
+            SnakeMotion motion = motions.get(i);
+            if (motion.to().isEmpty()) {
                 continue;
             }
-            snakeSprites.drawArenaSnake(gc, cells, CELL);
-            heads[i] = cells.getLast();
+            double fraction = motion.progress(now);
+            snakeSprites.drawArenaSnake(gc, motion, fraction, CELL);
+            heads[i] = motion.position(motion.to().size() - 1, fraction);
         }
         // Paint head overlays above every sprite, with the player's marker last.
         for (int i = heads.length - 1; i >= 0; i--) {
-            Point head = heads[i];
+            Point2D head = heads[i];
             if (head == null) {
                 continue;
             }
@@ -278,9 +343,9 @@ public final class ArenaView extends BorderPane {
      * @param gc drawing surface
      * @param head shielded snake's head cell
      */
-    private void drawHelmet(GraphicsContext gc, Point head) {
-        double x = head.x * CELL;
-        double y = head.y * CELL;
+    private void drawHelmet(GraphicsContext gc, Point2D head) {
+        double x = head.getX() * CELL;
+        double y = head.getY() * CELL;
         gc.save();
         gc.setFill(HELMET_GLASS);
         gc.fillOval(x, y, CELL, CELL);
@@ -318,15 +383,15 @@ public final class ArenaView extends BorderPane {
      * @param text label identifying the snake or pickup
      * @param color background colour of the label
      */
-    private void drawMarker(GraphicsContext gc, Point cell, String text, Color color) {
-        double x = cell.x * CELL + CELL - 7;
-        double y = cell.y * CELL + 6;
+    private void drawMarker(GraphicsContext gc, Point2D cell, String text, Color color) {
+        double x = cell.getX() * CELL + CELL - 7;
+        double y = cell.getY() * CELL + 6;
         gc.setFill(Color.WHITE);
         gc.fillOval(x - 6, y - 6, 12, 12);
         gc.setFill(color);
         gc.fillOval(x - 5, y - 5, 10, 10);
         gc.setFill(Color.WHITE);
-        gc.setFont(Font.font(8));
+        gc.setFont(markerFont);
         gc.setTextAlign(TextAlignment.CENTER);
         gc.fillText(text, x, y + 3);
         gc.setTextAlign(TextAlignment.LEFT);
