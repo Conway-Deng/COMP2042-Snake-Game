@@ -1,6 +1,8 @@
 package com.comp2042.model;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 
@@ -8,12 +10,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Tests the Classic training sequence and the Arena unlock. */
 class LevelProgressTest {
-    /** Checks that all original colours are offered and silver is last. */
-    @Test
-    void unlocksAfterAllFiveOriginalCoinColours() {
-        Game game = new Game(20, 20, true, 'N');
+    /**
+     * Checks the original difficulty settings and the five-coin unlock on all three options.
+     * @param difficulty teacher's difficulty code
+     * @param speed expected movement rate
+     * @param wraps expected default ability to cross the outer edge
+     */
+    @ParameterizedTest
+    @CsvSource({"E, 8.5, true", "N, 8.5, false", "H, 13, false"})
+    void unlocksAfterAllFiveOriginalCoinColoursOnEachDifficulty(char difficulty, double speed, boolean wraps) {
+        Game game = new Game(20, 20, true, difficulty);
         Obstacle walls = new Obstacle(20, 20);
-        Snake snake = new Snake(20, 20, false, walls);
+        Snake snake = new Snake(20, 20, game.isNoBorder(), walls);
+        assertEquals(speed, game.getSpeed());
+        assertEquals(wraps, game.isNoBorder());
         CoinFactory factory = new CoinFactory();
         for (var type : List.of(Coin.class, GoldCoin.class, BlueCoin.class, RainbowCoin.class, SilverCoin.class)) {
             assertFalse(game.isArenaUnlocked());
