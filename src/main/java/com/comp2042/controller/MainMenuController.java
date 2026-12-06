@@ -71,6 +71,11 @@ public class MainMenuController {
         showGame(gameStage, scene);
     }
 
+    /**
+     * Shows the game window and restores the menu when it closes.
+     * @param gameStage game window
+     * @param scene scene to install
+     */
     private void showGame(Stage gameStage, Scene scene) {
         gameStage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> viewManager.getPrimaryStage().show());
         gameStage.setScene(scene);

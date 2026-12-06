@@ -2,6 +2,7 @@ package com.comp2042.model;
 
 import java.awt.*;
 import java.util.ArrayList;
+import java.util.Collections;
 
 /** Updates the snake positions and checks collisions on the board. */
 public class Snake {
@@ -26,6 +27,15 @@ public class Snake {
         this(x, y, noBorder, obstacle, new Point(x / 2, y / 2), 'L');
     }
 
+    /**
+     * Places the snake at a supplied starting head and direction.
+     * @param x board width
+     * @param y board height
+     * @param noBorder whether the snake may cross the border
+     * @param obstacle obstacles on this board
+     * @param start starting head cell
+     * @param heading initial direction
+     */
     Snake(int x, int y, boolean noBorder, Obstacle obstacle, Point start, char heading) {
         this.obstacle = obstacle;
         this.noBorder = noBorder;
@@ -36,6 +46,12 @@ public class Snake {
         this.snakeDir = angle(heading);
     }
 
+    /**
+     * Finds the adjacent cell in a direction before applying border or collision rules.
+     * @param from current cell
+     * @param direction direction of movement
+     * @return the adjacent cell in that direction
+     */
     static Point nextCell(Point from, char direction) {
         return switch (direction) {
             case 'U' -> new Point(from.x, from.y - 1);
@@ -46,6 +62,11 @@ public class Snake {
         };
     }
 
+    /**
+     * Finds the direction that would reverse a move.
+     * @param direction current direction
+     * @return the direction facing back along the move
+     */
     static char opposite(char direction) {
         return switch (direction) {
             case 'U' -> 'D';
@@ -56,6 +77,11 @@ public class Snake {
         };
     }
 
+    /**
+     * Converts a direction into a clockwise rotation measured from up.
+     * @param direction direction to convert
+     * @return rotation in degrees
+     */
     private static int angle(char direction) {
         return switch (direction) {
             case 'U' -> 0;
@@ -66,21 +92,37 @@ public class Snake {
         };
     }
 
+    /**
+     * Checks the head and body for a given cell.
+     * @param cell cell to check
+     * @return whether the snake occupies the cell
+     */
     boolean occupies(Point cell) {
         return head.equals(cell) || body.contains(cell);
     }
 
-    // A diamond adds the extra length now; the stacked tail unrolls on the next move.
-    void growExtraSegment() {
-        body.add(0, new Point(body.getFirst()));
+    /**
+     * Adds segments at the tail, where they unfold during later movement.
+     * @param segments number of segments to add
+     */
+    void growBy(int segments) {
+        if (segments > 0) {
+            body.addAll(0, Collections.nCopies(segments, new Point(body.getFirst())));
+        }
     }
 
+    /**
+     * Checks whether a cell holds just the last tail segment.
+     * @param cell cell to check
+     * @return whether that tail cell can be vacated by advancing one segment
+     */
     boolean isTail(Point cell) {
         return body.getFirst().equals(cell) && (body.size() == 1 || !body.get(1).equals(cell));
     }
 
     /**
-     * Moves one cell and checks for collisions. After a successful move, call ateCoin to update the tail.
+     * Moves one cell and checks for collisions. After a successful move, Classic calls
+     * {@link #ateCoin(Coin)} and Arena calls {@link #finishMove(boolean)} to update the tail.
      * @param dir U, D, L or R for up, down, left or right
      * @throws IllegalArgumentException if the direction is unknown
      */
@@ -173,6 +215,10 @@ public class Snake {
         return body.contains(head);
     }
 
+    /**
+     * Counts the whole snake.
+     * @return number of segments including the head
+     */
     int length() {
         return body.size() + 1;
     }

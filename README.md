@@ -17,20 +17,26 @@
 | What to try | What happens |
 |---|---|
 | Level 1: Classic | Classic Snake on a 20 × 20 board. Left, Up or Down (A, W or S) starts movement from the initial position. Collect coins for points and avoid walls, obstacles and your body. Gold gives extra points, rainbow increases speed temporarily, blue permits a temporary border crossing, and silver creates obstacles. |
-| Level 2: Arena | Enter an open 40 × 40 field. The 21 × 21 camera keeps P at its centre and fills the area outside the map with black. Only the outer border is a wall. Steer P against four robots. Arena uses the original green snake and coin artwork on the same cream board as Classic. A blue P marks the player and red numbers mark the rivals. Coins grow the snake. Any snake can use its body to cut off any rival. Two heads entering the same cell both crash. Eliminated snakes drop coins that any survivor can collect. Pick up M and press M to pull a nearby coin one free square toward you. Robots can use the same magnet. Survive as the last snake to win. |
+| Level 2: Arena | Enter an open 40 × 40 field. The 21 × 21 camera keeps P at its centre and fills the area outside the map with black. Only the outer border is a wall. Steer P against four robots. Arena uses the original green snake and coin artwork on the same cream board as Classic. A blue P marks the player and red numbers mark the rivals. Coins grow the snake. Any snake can use its body to cut off any rival. Two heads entering the same cell both crash. Eliminated snakes drop coins that any survivor can collect. Each pickup activates when a snake collects it. Survive as the last snake to win. |
 | Controls | Arrow keys and WASD steer and reject a direct reversal. P shows a pause message, a valid direction key resumes, Tab retries the current round and Esc returns to the menu. Drag an edge to resize the square game window. Maximize the window or use plus and minus to switch full screen on or off. The board stays centred with square cells. |
 | Coin sound | Set Volume in the menu before starting. Classic pickups play the supplied clip at the chosen level. Zero mutes it. |
-| Restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |
+| Classic restart and placement | A restart clears old corners and obstacles, restores the current target, and rebuilds the map. A pickup spawns on a free cell. Random obstacles occupy distinct free cells inside the board. |
 
 Level 1 presents the original coin colours one at a time, in this order: red, gold, blue, rainbow and silver. Each coin appears in a random free cell. Silver comes last so you can try the other colours before walls appear. Collect all five in one run to reveal **Next Level**. The board keeps moving and returns to random coins, so you can keep playing Classic or click through to Arena. The unlock remains available after Tab in the same session. Returning to the menu and selecting Start begins a new session.
 
 In Arena, the robots look for nearby pickups and prefer a safe route to the magnet. They give longer rivals more space and try to cross in front of shorter rivals when they can safely cut off a route. At equal lengths, robots 1 and 3 are more likely to try an interception, and robots 2 and 4 give an immediate coin higher priority.
 
+Arena ends in a win if P is the only survivor, a loss if P crashes while any robot survives, or a draw if all remaining snakes crash in the same step. The result appears above the board. Press Tab to start another match.
+
 Before chasing a pickup, a robot looks up to three moves ahead for an escape. Near an outside wall it can turn left or right. When two routes are equally safe, it avoids cells it has repeatedly visited, helping it break out of short loops. A snake with no legal way out is eliminated under the usual collision rules.
 
 The JUnit suite covers score, turn rules, borders, tail rotation, board capacity, coin selection, camera tracking and Arena collisions and steering. The pull request workflow compiles the project, runs tests and generates Javadoc on Windows and Ubuntu.
 
-A diamond (♦) adds two segments to the snake that collects it. Special pickups spawn on free cells and return after a short delay.
+A diamond adds two segments to the snake that collects it. The Arena legend shows the same pickup icons as the board. Special pickups spawn on free cells and return after a short delay.
+
+A helmet pickup immediately adds a transparent shield for 12 turns, about two seconds of play. It protects against repeated collisions with the outer wall and lets the snake cross rival bodies. The border still stops movement. If the shield runs out while the head still overlaps a rival or the snake is still trying to move into the wall, the snake crashes. Head-on crashes and self-collisions still count. Pausing freezes the shield timer.
+
+The magnet starts on pickup and lasts about three seconds of play. Each turn it instantly collects every coin up to three cells ahead and three cells to either side of the snake's head. Coins directly to the side count, and each collected coin adds one segment. The range rotates as the snake turns. Players and robots use the same rule.
 
 ## Implemented but Not Working Properly
 

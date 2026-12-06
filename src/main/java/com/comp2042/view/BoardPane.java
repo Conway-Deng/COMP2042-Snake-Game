@@ -12,6 +12,11 @@ final class BoardPane extends StackPane {
     private int columns;
     private int rows;
 
+    /**
+     * Sets up a canvas that the pane can scale and centre.
+     * @param canvas canvas to place
+     * @param redraw action to redraw the canvas after a resize
+     */
     BoardPane(Canvas canvas, Runnable redraw) {
         this.canvas = canvas;
         this.redraw = redraw;
@@ -21,6 +26,12 @@ final class BoardPane extends StackPane {
         getChildren().add(canvas);
     }
 
+    /**
+     * Sets the grid dimensions and preferred size before the next layout.
+     * @param columns number of columns
+     * @param rows number of rows
+     * @param preferredCellSize preferred width and height of one cell in pixels
+     */
     void setGridSize(int columns, int rows, double preferredCellSize) {
         this.columns = columns;
         this.rows = rows;
@@ -28,10 +39,15 @@ final class BoardPane extends StackPane {
         requestLayout();
     }
 
+    /**
+     * Measures the current canvas scale.
+     * @return width and height of one square cell in pixels
+     */
     double getCellSize() {
         return canvas.getWidth() / columns;
     }
 
+    /** Centres the board and redraws it if the canvas dimensions change. */
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
@@ -48,6 +64,14 @@ final class BoardPane extends StackPane {
         }
     }
 
+    /**
+     * Finds the largest square cell that fits the full grid.
+     * @param width available width in pixels
+     * @param height available height in pixels
+     * @param columns number of columns
+     * @param rows number of rows
+     * @return cell width in pixels, or zero when there is no available space
+     */
     static double fitCellSize(double width, double height, int columns, int rows) {
         return Math.max(0, Math.min(width / columns, height / rows));
     }
