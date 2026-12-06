@@ -2,10 +2,13 @@ package com.comp2042.model;
 
 /** Stores the settings and progress of the current game. */
 public class Game {
+    /** Number of distinct training coins needed to unlock the arena. */
+    public static final int TRAINING_COINS = 5;
     private int width;
     private int height;
     private int score;
     private int maxScore;
+    private boolean arenaUnlocked;
     private double multiplier;
     private int scorePoints;
     private double speed;
@@ -49,9 +52,28 @@ public class Game {
         return score >= maxScore;
     }
 
-    /** Counts one collected coin toward the win target. */
+    /** Counts a collected coin and unlocks the arena when training is finished. */
     public void incScore() {
         score++;
+        if (score >= TRAINING_COINS) {
+            arenaUnlocked = true;
+        }
+    }
+
+    /**
+     * Reports progress in the five-coin series, including after a Classic retry.
+     * @return how many training coins have been collected, capped at five
+     */
+    public int getTrainingCoinsCollected() {
+        return arenaUnlocked ? TRAINING_COINS : score;
+    }
+
+    /**
+     * Reports whether this session may move on to Level 2.
+     * @return whether the first five training coins were collected in one round
+     */
+    public boolean isArenaUnlocked() {
+        return arenaUnlocked;
     }
 
     /**

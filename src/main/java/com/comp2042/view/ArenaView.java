@@ -7,6 +7,7 @@ import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -20,8 +21,13 @@ import java.util.List;
 public final class ArenaView extends BorderPane {
     private static final int CELL = 25;
     private static final int VISIBLE_CELLS = 21;
-    private static final Color[] SNAKE_COLORS = {Color.web("#47bd9b"), Color.web("#f4a261"),
-            Color.web("#a791e4"), Color.web("#ec6f87"), Color.web("#70aaf0")};
+    private static final Color LABEL_COLOR = Color.web("#263527");
+    private static final String HUD_FONT = "SF Pixelate";
+    private static final Color PLAYER_MARKER = Color.web("#2b6490");
+    private static final Color RIVAL_MARKER = Color.web("#a52828");
+    private final SnakeSprites snakeSprites = new SnakeSprites();
+    private final Image redCoin = loadCoin("redcoin");
+    private final Image goldCoin = loadCoin("goldcoin");
     private final Canvas board = new Canvas(VISIBLE_CELLS * CELL, VISIBLE_CELLS * CELL);
     private final Label status = new Label();
     private final Label hint = new Label();
@@ -32,12 +38,14 @@ public final class ArenaView extends BorderPane {
     public ArenaView() {
         boardPane.setGridSize(VISIBLE_CELLS, VISIBLE_CELLS, CELL);
         setFocusTraversable(true);
-        setStyle("-fx-background-color: #182333;");
-        status.setTextFill(Color.WHITE);
-        status.setFont(Font.font(19));
-        hint.setTextFill(Color.web("#d9e1ec"));
-        Label controls = new Label("Arrows: steer   |   M: magnet   |   P: pause   |   Tab: retry   |   Esc: menu");
-        controls.setTextFill(Color.web("#d9e1ec"));
+        setStyle("-fx-background-color: white;");
+        status.setTextFill(Color.web("#263527"));
+        status.setFont(Font.font(HUD_FONT, 19));
+        hint.setTextFill(LABEL_COLOR);
+        hint.setFont(Font.font(HUD_FONT, 13));
+        Label controls = new Label("Arrows/WASD: steer   |   M: magnet   |   P: pause   |   Tab: retry   |   Esc: menu");
+        controls.setTextFill(LABEL_COLOR);
+        controls.setFont(Font.font(HUD_FONT, 13));
         for (Label label : List.of(status, hint, controls)) {
             label.setMinWidth(0);
             label.setWrapText(true);
@@ -45,18 +53,19 @@ public final class ArenaView extends BorderPane {
         }
         VBox header = new VBox(6, status, hint, controls);
         header.setAlignment(Pos.CENTER);
+        header.setStyle("-fx-background-color: #eef1e0;");
         header.setPadding(new Insets(10, 10, 0, 10));
         setTop(header);
         setCenter(boardPane);
     }
 
     /**
-     * Draws coins and each survivor using a different color and numbered head.
+     * Draws the original sprites and marks each snake at its head.
      * @param arena current match state
      * @param message instruction or outcome shown above the board
      */
     public void render(Arena arena, String message) {
-        status.setText("Arena   |   " + arena.getSurvivors() + " / " + arena.getParticipantCount() + " alive");
+        status.setText("Level 2: Arena   |   " + arena.getSurvivors() + " / " + arena.getParticipantCount() + " alive");
         int owner = arena.getMagnetOwner();
         String magnet = owner == 0 ? "   |   Magnet ready (M)" : owner > 0 ? "   |   Robot " + owner + " has M" : "";
         hint.setText(message + magnet);
@@ -82,41 +91,69 @@ public final class ArenaView extends BorderPane {
         int left = viewportStart(focus.x);
         int top = viewportStart(focus.y);
         gc.translate(-left * CELL, -top * CELL);
-        for (int y = Math.max(0, top); y < Math.min(Arena.SIZE, top + VISIBLE_CELLS); y++) {
-            for (int x = Math.max(0, left); x < Math.min(Arena.SIZE, left + VISIBLE_CELLS); x++) {
-                gc.setFill((x + y) % 2 == 0 ? Color.web("#eef0e0") : Color.web("#dce1ca"));
-                gc.fillRect(x * CELL, y * CELL, CELL, CELL);
-            }
-        }
-        // Draw the world edge in world coordinates. A camera edge is not a wall.
-        gc.setStroke(Color.web("#92543b"));
-        gc.setLineWidth(4);
-        gc.strokeRect(2, 2, Arena.SIZE * CELL - 4, Arena.SIZE * CELL - 4);
-        gc.setFill(Color.web("#b47500"));
+        int mapLeft = Math.max(0, left);
+        int mapTop = Math.max(0, top);
+        int mapRight = Math.min(Arena.SIZE, left + VISIBLE_CELLS);
+        int mapBottom = Math.min(Arena.SIZE, top + VISIBLE_CELLS);
+        gc.setFill(SnakeSprites.BOARD_COLOR);
+        gc.fillRect(mapLeft * CELL, mapTop * CELL, (mapRight - mapLeft) * CELL, (mapBottom - mapTop) * CELL);
         for (Point coin : arena.getCoins()) {
-            gc.fillOval(coin.x * CELL + 5, coin.y * CELL + 5, CELL - 10, CELL - 10);
+            drawCoin(gc, redCoin, coin);
         }
         Point magnetCell = arena.getMagnet();
         if (magnetCell != null) {
-            gc.setFill(Color.web("#4e3d92"));
-            gc.fillRoundRect(magnetCell.x * CELL + 2, magnetCell.y * CELL + 2, CELL - 4, CELL - 4, 5, 5);
-            gc.setFill(Color.WHITE);
-            gc.setFont(Font.font(12));
-            gc.fillText("M", magnetCell.x * CELL + 5, magnetCell.y * CELL + 13);
+            drawCoin(gc, goldCoin, magnetCell);
+            drawMarker(gc, magnetCell, "M", Color.web("#604686"));
         }
         for (int i = 0; i < arena.getParticipantCount(); i++) {
             List<Point> cells = arena.getCells(i);
             if (cells.isEmpty()) {
                 continue;
             }
-            gc.setFill(SNAKE_COLORS[i]);
-            for (Point cell : cells) {
-                gc.fillRoundRect(cell.x * CELL + 1, cell.y * CELL + 1, CELL - 2, CELL - 2, 6, 6);
-            }
+            snakeSprites.drawArenaSnake(gc, cells, CELL);
             Point head = cells.getLast();
-            gc.setFill(Color.web("#17252d"));
-            gc.setFont(Font.font(12));
-            gc.fillText(i == 0 ? "P" : Integer.toString(i), head.x * CELL + 4, head.y * CELL + 13);
+            drawMarker(gc, head, i == 0 ? "P" : Integer.toString(i),
+                    i == 0 ? PLAYER_MARKER : RIVAL_MARKER);
         }
+    }
+
+    /**
+     * Loads a coin from the starter resource pack.
+     * @param name resource name without its extension
+     * @return the original coin image
+     */
+    private static Image loadCoin(String name) {
+        return new Image("resources/views/res/" + name + ".png");
+    }
+
+    /**
+     * Draws a coin at the same relative size as in Classic.
+     * @param gc drawing surface
+     * @param image coin sprite
+     * @param cell map position
+     */
+    private void drawCoin(GraphicsContext gc, Image image, Point cell) {
+        gc.drawImage(image, cell.x * CELL, cell.y * CELL, CELL * 0.85, CELL * 0.85);
+    }
+
+    /**
+     * Adds a small identifier at the upper right of a sprite.
+     * @param gc drawing surface
+     * @param cell map position
+     * @param text label identifying the snake or pickup
+     * @param color background colour of the label
+     */
+    private void drawMarker(GraphicsContext gc, Point cell, String text, Color color) {
+        double x = cell.x * CELL + CELL - 7;
+        double y = cell.y * CELL + 6;
+        gc.setFill(Color.WHITE);
+        gc.fillOval(x - 6, y - 6, 12, 12);
+        gc.setFill(color);
+        gc.fillOval(x - 5, y - 5, 10, 10);
+        gc.setFill(Color.WHITE);
+        gc.setFont(Font.font(8));
+        gc.setTextAlign(TextAlignment.CENTER);
+        gc.fillText(text, x, y + 3);
+        gc.setTextAlign(TextAlignment.LEFT);
     }
 }

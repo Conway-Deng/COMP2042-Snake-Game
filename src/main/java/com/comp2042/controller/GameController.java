@@ -28,6 +28,7 @@ public class GameController {
     private final Game game;
     private final Stage stage;
     private final Obstacle obstacle;
+    private final Runnable nextLevel;
 
     private KeyCode key = KeyCode.LEFT;
     private KeyCode lastMove = KeyCode.LEFT;
@@ -38,9 +39,11 @@ public class GameController {
      * @param gameView board and status display
      * @param stage game window
      * @param audio coin pickup sound
+     * @param nextLevel action that opens Arena in the current window
      */
-    public GameController(Game game, GameView gameView, Stage stage, GameAudio audio) {
+    public GameController(Game game, GameView gameView, Stage stage, GameAudio audio, Runnable nextLevel) {
         this.audio = audio;
+        this.nextLevel = nextLevel;
         this.gameView = gameView;
         this.game = game;
         this.stage = stage;
@@ -71,6 +74,7 @@ public class GameController {
             audio.playCoin();
             applyCoinReward();
             game.incScore();
+            gameView.updateLevelProgress();
             if (!game.gameWon()) {
                 newCoin();
             }
@@ -90,7 +94,7 @@ public class GameController {
      * @param event key press in the game scene
      */
     public void handle(KeyEvent event) {
-        KeyCode requested = event.getCode();
+        KeyCode requested = steeringKey(event.getCode());
         if (requested.isArrowKey()) {
             KeyCode next = directionAfterPress(lastMove, key, requested);
             if (snek.getDead() || game.gameWon() || next == null) {
@@ -128,6 +132,21 @@ public class GameController {
         if (event.getCode().equals(KeyCode.ESCAPE)) {
             stage.close();
         }
+    }
+
+    /**
+     * Maps letter controls to the same directions as the arrow keys.
+     * @param key key pressed by the player
+     * @return the equivalent arrow or the original key
+     */
+    static KeyCode steeringKey(KeyCode key) {
+        return switch (key) {
+            case W -> KeyCode.UP;
+            case A -> KeyCode.LEFT;
+            case S -> KeyCode.DOWN;
+            case D -> KeyCode.RIGHT;
+            default -> key;
+        };
     }
 
     /**
@@ -181,6 +200,7 @@ public class GameController {
         gameView.gameOver(snek);
         gameView.updateScoreLabel();
 
+        gameView.updateLevelProgress();
         gameView.showReady();
         gameView.drawGrid(coin, snek, obstacle);
     }
@@ -200,8 +220,16 @@ public class GameController {
         game.addPoints(coin.getPoints());
     }
 
+    /** Stops Classic and opens Arena once the training coins are complete. */
+    public void openNextLevel() {
+        if (game.isArenaUnlocked()) {
+            animation.stop();
+            nextLevel.run();
+        }
+    }
+
     /** Asks the factory to place the next coin after a collection. */
     private void newCoin() {
-        coin = coinFactory.create(game, snek, obstacle);
+        coin = coinFactory.createForProgress(game, snek, obstacle);
     }
 }

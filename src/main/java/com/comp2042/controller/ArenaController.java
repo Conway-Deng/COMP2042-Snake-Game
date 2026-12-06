@@ -39,7 +39,7 @@ public final class ArenaController {
      * @param event key press from the player
      */
     public void handle(KeyEvent event) {
-        KeyCode key = event.getCode();
+        KeyCode key = GameController.steeringKey(event.getCode());
         if (key == KeyCode.ESCAPE) {
             stage.close();
         } else if (key == KeyCode.PLUS || key == KeyCode.ADD || (key == KeyCode.EQUALS && event.isShiftDown())) {
@@ -51,7 +51,7 @@ public final class ArenaController {
             event.consume();
         } else if (key == KeyCode.P && timer.getStatus() == Animation.Status.RUNNING) {
             timer.pause();
-            view.render(arena, "Paused. Press an arrow to resume.");
+            view.render(arena, "Paused. Use arrows or WASD to resume.");
         } else if (key == KeyCode.M && timer.getStatus() == Animation.Status.RUNNING
                 && arena.getMagnetOwner() == 0) {
             pullCoin = true;
@@ -70,7 +70,7 @@ public final class ArenaController {
         lastMove = KeyCode.UP;
         requested = lastMove;
         pullCoin = false;
-        view.render(arena, "You are P. Press Up, Left or Right to start.");
+        view.render(arena, "You are P. Press Up, Left or Right (W, A or D) to start.");
         view.requestFocus();
     }
 

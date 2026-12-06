@@ -4,6 +4,7 @@ import java.util.Random;
 
 /** Chooses and creates the coin for the next turn. */
 public class CoinFactory {
+    private static final int[] TRAINING_ROLLS = {0, 1, 3, 2, 4};
     private final Random random = new Random();
 
     /**
@@ -16,6 +17,21 @@ public class CoinFactory {
     public Coin create(Game game, Snake snake, Obstacle obstacles) {
         int roll = game.isPowerUp() ? random.nextInt(12) : 0;
         return createForRoll(roll, game, snake, obstacles);
+    }
+
+    /**
+     * Places the next training colour in a random free cell. Silver comes last so
+     * the wall effect begins after the other colours have been collected.
+     * @param game board settings and number of training coins already collected
+     * @param snake snake occupying part of the board
+     * @param obstacles walls occupying part of the board
+     * @return the next training colour, or a normal random selection after unlocking
+     */
+    public Coin createForProgress(Game game, Snake snake, Obstacle obstacles) {
+        if (game.isArenaUnlocked()) {
+            return create(game, snake, obstacles);
+        }
+        return createForRoll(TRAINING_ROLLS[game.getTrainingCoinsCollected()], game, snake, obstacles);
     }
 
     /**
