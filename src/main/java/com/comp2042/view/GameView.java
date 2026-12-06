@@ -12,6 +12,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
@@ -28,11 +29,7 @@ import java.util.Map;
 public class GameView {
 
     private final Map<String, Image> coinImages = new HashMap<>();
-    private final Image snakeHead = new Image("resources/views/res/snakehead.png");
-    private final Image snakeBody = new Image("resources/views/res/snakebody.png");
-    private final Image snakeTurn = new Image("resources/views/res/snaketurnleft.png");
-    private final Image snakeTail = new Image("resources/views/res/snaketail.png");
-
+    private final SnakeSprites snakeSprites = new SnakeSprites();
 
     private Canvas gridCanvas;
     private BoardPane board;
@@ -45,6 +42,8 @@ public class GameView {
     private Label gameWonLabel;
     private Label scoreLabel;
     private Label controlsLabel;
+    private Label levelProgressLabel;
+    private Button nextLevelButton;
 
     private final Game game;
     private int[][] turnArray;
@@ -109,12 +108,49 @@ public class GameView {
         controlsLabel.setMinWidth(0);
         controlsLabel.setWrapText(true);
         controlsLabel.setTextAlignment(TextAlignment.CENTER);
-        VBox statusPanel = new VBox(4, scoreLabel, controlsLabel);
+        levelProgressLabel = new Label();
+        levelProgressLabel.setId("levelProgress");
+        levelProgressLabel.setMinWidth(0);
+        levelProgressLabel.setWrapText(true);
+        levelProgressLabel.setTextAlignment(TextAlignment.CENTER);
+        nextLevelButton = new Button("Next Level");
+        nextLevelButton.setId("nextLevel");
+        nextLevelButton.getStyleClass().add("startAndQuitBtn");
+        nextLevelButton.setPrefSize(150, 36);
+        nextLevelButton.managedProperty().bind(nextLevelButton.visibleProperty());
+        VBox statusPanel = new VBox(4, levelProgressLabel, scoreLabel, controlsLabel, nextLevelButton);
         statusPanel.getStyleClass().add("statusPanel");
         statusPanel.getStylesheets().add("resources/views/styling.css");
         statusPanel.setAlignment(Pos.CENTER);
         statusPanel.setPadding(new Insets(12));
         pane.setTop(statusPanel);
+    }
+
+    /**
+     * Connects the unlocked button to the game controller.
+     * @param action operation to run when the player selects the next level
+     */
+    public void setNextLevelAction(Runnable action) {
+        nextLevelButton.setOnAction(event -> action.run());
+    }
+
+    /** Shows the next training coin or reveals the button for Level 2. */
+    public void updateLevelProgress() {
+        int collected = game.getTrainingCoinsCollected();
+        nextLevelButton.setVisible(game.isArenaUnlocked());
+        if (game.isArenaUnlocked()) {
+            levelProgressLabel.setText("Level 2 Unlocked | Keep playing or enter Arena");
+            return;
+        }
+        String nextCoin = switch (collected) {
+            case 0 -> "Red: grow";
+            case 1 -> "Gold: score bonus";
+            case 2 -> "Blue: cross the border";
+            case 3 -> "Rainbow: move faster";
+            default -> "Silver: adds walls";
+        };
+        levelProgressLabel.setText("Level 1 | " + collected + " / " + Game.TRAINING_COINS
+                + " colours collected | " + nextCoin);
     }
 
     /**
@@ -137,7 +173,7 @@ public class GameView {
         }
         Coin coin = displayedCoin;
         Obstacle obstacle = displayedWalls;
-        gc.setFill(Color.web("feffe4"));
+        gc.setFill(SnakeSprites.BOARD_COLOR);
         gc.fillRect(0, 0, gridCanvas.getWidth(), gridCanvas.getHeight());
 
         double cellSize = board.getCellSize();
@@ -151,7 +187,7 @@ public class GameView {
         for (int index = 0; index < body.size(); index++) {
             drawBody(snek, body, index);
         }
-        drawSprite(snakeHead, snek.getHead(), snek.getSnakeDir());
+        drawSprite(snakeSprites.head, snek.getHead(), snek.getSnakeDir());
 
         gc.setFill(Color.BLACK);
         for (Point point : obstacle.getObstacles()) {
@@ -179,12 +215,7 @@ public class GameView {
      * @param angle rotation in degrees
      */
     private void drawSprite(Image sprite, Point cell, int angle) {
-        double size = board.getCellSize();
-        gc.save();
-        gc.translate((cell.x + 0.5) * size, (cell.y + 0.5) * size);
-        gc.rotate(angle);
-        gc.drawImage(sprite, -size / 2, -size / 2, size, size);
-        gc.restore();
+        SnakeSprites.draw(gc, sprite, cell, angle, board.getCellSize());
     }
 
     /**
@@ -197,11 +228,11 @@ public class GameView {
         Point cell = body.get(index);
         if (index == 0) {
             int angle = body.size() == 1 ? snek.getSnakeDir() : tailAngle(cell, body.get(1));
-            drawSprite(snakeTail, cell, angle);
+            drawSprite(snakeSprites.tail, cell, angle);
         } else if (turnArray[cell.x][cell.y] != 0) {
-            drawSprite(snakeTurn, cell, 90 * turnArray[cell.x][cell.y]);
+            drawSprite(snakeSprites.turn, cell, 90 * turnArray[cell.x][cell.y]);
         } else {
-            drawSprite(snakeBody, cell, snek.getBodyDir(index));
+            drawSprite(snakeSprites.body, cell, snek.getBodyDir(index));
         }
     }
 
@@ -274,17 +305,17 @@ public class GameView {
 
     /** Tells the player how to move from the starting position. */
     public void showReady() {
-        controlsLabel.setText("Press Left, Up or Down to start");
+        controlsLabel.setText("Press Left, Up or Down (A, W or S) to start");
     }
 
     /** Displays the available controls while the snake is moving. */
     public void showPlaying() {
-        controlsLabel.setText("Arrows: steer   |   P: pause   |   Tab: retry   |   Esc: menu");
+        controlsLabel.setText("Arrows/WASD: steer   |   P: pause   |   Tab: retry   |   Esc: menu");
     }
 
     /** Makes the paused state visible and tells the player how to resume. */
     public void showPaused() {
-        controlsLabel.setText("Paused  |  Press a valid arrow to resume");
+        controlsLabel.setText("Paused  |  Use arrows or WASD to resume");
     }
 
     /** Refreshes the score displayed above the classic board. */

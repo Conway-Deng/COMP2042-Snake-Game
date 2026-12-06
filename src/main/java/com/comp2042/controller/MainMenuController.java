@@ -15,7 +15,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
-/** Opens Classic play and the five-snake arena. */
+/** Starts Classic training and opens Arena when the player chooses the next level. */
 public class MainMenuController {
 
     private static final int X_VALUE = 20;
@@ -33,15 +33,16 @@ public class MainMenuController {
         launchSnake();
     }
 
-    /** Opens a match with one player and four computer-controlled opponents. */
-    public void handleArena() {
-        viewManager.initGameStage();
-        Stage gameStage = viewManager.getGameStage();
+    /**
+     * Replaces the Classic scene with a fresh Arena match after training.
+     * @param gameStage current game window
+     */
+    private void launchArena(Stage gameStage) {
         ArenaView arena = new ArenaView();
         Scene scene = new Scene(arena);
         ArenaController controller = new ArenaController(arena, gameStage);
         scene.setOnKeyPressed(controller::handle);
-        showGame(gameStage, scene);
+        gameStage.setScene(scene);
         arena.requestFocus();
     }
 
@@ -63,7 +64,9 @@ public class MainMenuController {
         Scene scene = new Scene(layout);
 
         audio.setVolume(volumeSlider.getValue() / 100.0);
-        GameController controller = new GameController(game, gameView, gameStage, audio);
+        GameController controller = new GameController(game, gameView, gameStage, audio,
+                () -> launchArena(gameStage));
+        gameView.setNextLevelAction(controller::openNextLevel);
         scene.setOnKeyPressed(controller::handle);
         showGame(gameStage, scene);
     }

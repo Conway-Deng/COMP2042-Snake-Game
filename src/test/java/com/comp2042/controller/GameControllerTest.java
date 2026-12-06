@@ -42,4 +42,18 @@ class GameControllerTest {
         assertNull(GameController.directionAfterPress(KeyCode.UP, KeyCode.UP, KeyCode.DOWN));
         assertEquals(KeyCode.UP, GameController.directionAfterPress(KeyCode.UP, KeyCode.UP, KeyCode.UP));
     }
+
+    /** Checks that letter and arrow controls share the same turn rules. */
+    @Test
+    void wasdUsesTheSameDirectionsAndCannotReverse() {
+        assertEquals(KeyCode.UP, GameController.steeringKey(KeyCode.W));
+        assertEquals(KeyCode.LEFT, GameController.steeringKey(KeyCode.A));
+        assertEquals(KeyCode.DOWN, GameController.steeringKey(KeyCode.S));
+        assertEquals(KeyCode.RIGHT, GameController.steeringKey(KeyCode.D));
+        assertEquals(KeyCode.P, GameController.steeringKey(KeyCode.P));
+        assertNull(GameController.directionAfterPress(KeyCode.UP, KeyCode.UP,
+                GameController.steeringKey(KeyCode.S)));
+        assertEquals(KeyCode.LEFT, GameController.directionAfterPress(KeyCode.UP, KeyCode.UP,
+                GameController.steeringKey(KeyCode.A)));
+    }
 }
