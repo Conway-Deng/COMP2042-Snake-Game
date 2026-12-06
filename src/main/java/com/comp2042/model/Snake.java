@@ -112,15 +112,6 @@ public class Snake {
     }
 
     /**
-     * Checks whether a cell holds just the last tail segment.
-     * @param cell cell to check
-     * @return whether that tail cell can be vacated by advancing one segment
-     */
-    boolean isTail(Point cell) {
-        return body.getFirst().equals(cell) && (body.size() == 1 || !body.get(1).equals(cell));
-    }
-
-    /**
      * Moves one cell and checks for collisions. After a successful move, Classic calls
      * {@link #ateCoin(Coin)} and Arena calls {@link #finishMove(boolean)} to update the tail.
      * @param dir U, D, L or R for up, down, left or right

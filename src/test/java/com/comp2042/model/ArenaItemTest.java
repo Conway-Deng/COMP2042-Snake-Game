@@ -25,6 +25,30 @@ class ArenaItemTest {
     }
 
     @Test
+    void arenaTreatsThePlayersOwnTailAsOccupiedAtTheStartOfTheMove() {
+        Arena arena = match(new Point(4, 4), new Point(18, 20),
+                Map.of(ArenaItem.DIAMOND, new Point(5, 4)));
+        for (char direction : new char[]{'R', 'D', 'L'}) {
+            arena.resolveMoves(new char[]{direction, 'R'});
+        }
+        assertEquals(new Point(4, 4), arena.getCells(0).getFirst());
+        arena.resolveMoves(new char[]{'U', 'R'});
+        assertEquals(Arena.Result.LOST, arena.getResult());
+    }
+
+    @Test
+    void aProtectedRobotCanCrossThePlayersTail() {
+        Arena arena = new Arena(List.of(new Point(6, 6), new Point(5, 4)), new char[]{'R', 'D'},
+                List.of(new Point(34, 32)), null, new Random(7),
+                Map.of(ArenaItem.HELMET, new Point(5, 5)));
+        arena.resolveMoves(new char[]{0, 'D'});
+        assertTrue(arena.helmetActive(1));
+        arena.resolveMoves(new char[]{'R', 'D'});
+        assertEquals(new Point(5, 6), arena.getCells(1).getLast());
+        assertEquals(2, arena.getSurvivors());
+    }
+
+    @Test
     void helmetBlocksRepeatedWallHitsAndAllowsASideTurn() {
         Arena arena = match(new Point(38, 5), new Point(5, 20),
                 Map.of(ArenaItem.HELMET, new Point(39, 5)));
@@ -82,7 +106,8 @@ class ArenaItemTest {
 
     @Test
     void helmetDoesNotStopAHeadOnCollision() {
-        Arena duel = match(new Point(4, 4), new Point(8, 4),
+        Arena duel = new Arena(List.of(new Point(4, 4), new Point(8, 4)), new char[]{'R', 'L'},
+                List.of(new Point(34, 32)), null, new Random(7),
                 Map.of(ArenaItem.HELMET, new Point(5, 4)));
         duel.resolveMoves(new char[]{'R', 'L'});
         duel.resolveMoves(new char[]{'R', 'L'});
@@ -107,10 +132,10 @@ class ArenaItemTest {
     void bootsMoveOneCellAtATimeWhileOtherSnakesKeepTheirPace() {
         Arena arena = new Arena(List.of(new Point(4, 4), new Point(20, 20)), new char[]{'R', 'R'},
                 List.of(new Point(6, 4)), null, new Random(6), Map.of(ArenaItem.BOOTS, new Point(5, 4)));
-        runClock(arena, 'R', 170);
+        runClock(arena, 'R', 120);
         assertTrue(arena.playerSpeedBoostActive());
         Point rival = arena.getCells(1).getLast();
-        runClock(arena, 'R', 120);
+        runClock(arena, 'R', 70);
         assertEquals(new Point(5, 4), arena.getPlayerHead());
         runClock(arena, 'R', 10);
         assertEquals(new Point(6, 4), arena.getPlayerHead());
@@ -124,10 +149,10 @@ class ArenaItemTest {
     void bootsLeaveTimeToTurnAfterReachingTheWall() {
         Arena arena = match(new Point(37, 4), new Point(20, 20),
                 Map.of(ArenaItem.BOOTS, new Point(38, 4)));
-        runClock(arena, 'R', 300);
+        runClock(arena, 'R', 200);
         assertEquals(new Point(39, 4), arena.getPlayerHead());
         assertEquals(Arena.Result.PLAYING, arena.getResult());
-        runClock(arena, 'D', 130);
+        runClock(arena, 'D', 80);
         assertEquals(new Point(39, 5), arena.getPlayerHead());
         assertEquals(Arena.Result.PLAYING, arena.getResult());
     }
@@ -136,27 +161,27 @@ class ArenaItemTest {
     void robotsGetTheSameFasterSingleCellMovement() {
         Arena arena = match(new Point(26, 30), new Point(4, 4), Map.of(ArenaItem.BOOTS, new Point(5, 4)));
         arena.resolveMoves(new char[]{'R', 'R'});
-        runClock(arena, 'R', 170);
+        runClock(arena, 'R', 120);
         Point before = arena.getCells(1).getLast();
-        runClock(arena, 'R', 130);
+        runClock(arena, 'R', 80);
         assertEquals(1, Arena.scoutDistance(before, arena.getCells(1).getLast()));
         assertEquals(new Point(28, 30), arena.getPlayerHead());
     }
 
     @Test
-    void bootsExpireAfterNineFastMovesAndRestoreTheOriginalInterval() {
+    void bootsExpireAfterFifteenFastMovesAndRestoreTheOriginalInterval() {
         Arena arena = match(new Point(4, 4), new Point(20, 20),
                 Map.of(ArenaItem.BOOTS, new Point(5, 4)));
-        runClock(arena, 'R', 170 + 8 * 130);
-        assertEquals(new Point(13, 4), arena.getPlayerHead());
+        runClock(arena, 'R', 120 + 14 * 80);
+        assertEquals(new Point(19, 4), arena.getPlayerHead());
         assertTrue(arena.playerSpeedBoostActive());
-        runClock(arena, 'R', 130);
-        assertEquals(new Point(14, 4), arena.getPlayerHead());
+        runClock(arena, 'R', 80);
+        assertEquals(new Point(20, 4), arena.getPlayerHead());
         assertFalse(arena.playerSpeedBoostActive());
-        runClock(arena, 'R', 160);
-        assertEquals(new Point(14, 4), arena.getPlayerHead());
+        runClock(arena, 'R', 110);
+        assertEquals(new Point(20, 4), arena.getPlayerHead());
         runClock(arena, 'R', 10);
-        assertEquals(new Point(15, 4), arena.getPlayerHead());
+        assertEquals(new Point(21, 4), arena.getPlayerHead());
     }
 
     /** Advances a fixed amount of game time without starting JavaFX. */

@@ -4,10 +4,12 @@ import java.awt.Point;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 /** Runs the last-snake-standing match using one board snapshot per move. */
 public final class Arena {
@@ -17,9 +19,10 @@ public final class Arena {
     public static final int VIEW_SIZE = 21;
     /** Length of one clock pulse in milliseconds. */
     public static final int CLOCK_PULSE_MS = 10;
-    private static final int NORMAL_MOVE_PULSES = 17;
-    private static final int FAST_MOVE_PULSES = 13;
-    private static final int FAST_MOVES = 9;
+    private static final int NORMAL_MOVE_PULSES = 12;
+    private static final int FAST_MOVE_PULSES = 8;
+    private static final int FAST_MOVES = 15;
+    private static final int EQUIPMENT_TURN_PULSES = 17;
     private static final int STARTING_COINS = 14;
     private static final int MAGNET_RANGE = 3;
     private static final int MAGNET_DELAY = 16;
@@ -140,7 +143,7 @@ public final class Arena {
             return false;
         }
         pulse++;
-        boolean normalTurn = pulse % NORMAL_MOVE_PULSES == 0;
+        boolean normalTurn = pulse % EQUIPMENT_TURN_PULSES == 0;
         boolean movementDue = false;
         for (int i = 0; i < nextMove.length; i++) {
             movementDue |= alive[i] && nextMove[i] == pulse;
@@ -189,7 +192,7 @@ public final class Arena {
     }
 
     /**
-     * Ranks legal turns by route safety, nearby rivals and available pickups.
+     * Ranks legal turns using the visible board before any snake moves.
      * @param index participant whose turn is being chosen
      * @return selected direction, or the current direction if every turn is blocked
      */
@@ -197,9 +200,11 @@ public final class Arena {
         Snake robot = snakes.get(index);
         Point head = robot.getHead();
         List<Point> rivalNextCells = new ArrayList<>();
-        List<Point> smallerRivals = new ArrayList<>();
+        Point smallerTarget = null;
+        Point smallerInterception = null;
+        int smallestLength = robot.length();
+        int smallestDistance = Integer.MAX_VALUE;
         List<Point> largerRivals = new ArrayList<>();
-        List<Point> smallerInterceptions = new ArrayList<>();
         List<Point> equalInterceptions = new ArrayList<>();
         for (int i = 0; i < snakes.size(); i++) {
             if (i == index || !alive[i]) {
@@ -215,7 +220,8 @@ public final class Arena {
             if (canContinue) {
                 rivalNextCells.add(next);
             }
-            if (distanceBetween(head, rivalHead) > RIVAL_RANGE) {
+            int rivalDistance = distanceBetween(head, rivalHead);
+            if (rivalDistance > RIVAL_RANGE) {
                 continue;
             }
             int sizeDifference = rival.length() - robot.length();
@@ -223,13 +229,16 @@ public final class Arena {
                 largerRivals.add(canContinue ? next : rivalHead);
                 continue;
             }
-            if (sizeDifference < 0) {
-                smallerRivals.add(canContinue ? next : rivalHead);
-            }
             Point after = Snake.nextCell(next, headings[i]);
-            if (canContinue && canEnter(i, after)) {
-                List<Point> interceptions = sizeDifference < 0 ? smallerInterceptions : equalInterceptions;
-                interceptions.add(after);
+            boolean canIntercept = canContinue && canEnter(i, after);
+            if (sizeDifference < 0 && (rival.length() < smallestLength
+                    || rival.length() == smallestLength && rivalDistance < smallestDistance)) {
+                smallestLength = rival.length();
+                smallestDistance = rivalDistance;
+                smallerTarget = canContinue ? next : rivalHead;
+                smallerInterception = canIntercept ? after : null;
+            } else if (sizeDifference == 0 && canIntercept) {
+                equalInterceptions.add(after);
             }
         }
 
@@ -257,8 +266,8 @@ public final class Arena {
                     : 1 + safeMovesAhead(index, afterMove(body, next), direction, rivalNextCells, LOOKAHEAD_STEPS - 1);
             int risk = largerRivalRisk(next, largerRivals);
             boolean repeats = Collections.frequency(recentHeads.get(index), next) >= 2;
-            int tactic = movePriority(head, next, safety >= 2 && smallerInterceptions.contains(next),
-                    safety >= 2 && equalInterceptions.contains(next), smallerRivals, prefersFood);
+            int tactic = movePriority(head, next, safety >= 2 && next.equals(smallerInterception),
+                    safety >= 2 && equalInterceptions.contains(next), smallerTarget, prefersFood);
             int distance = visiblePickupDistance(head, next);
             if (scoutTarget != null && (!prefersFood || distance == SIZE * 2)) {
                 distance = distanceBetween(next, scoutTarget);
@@ -312,9 +321,8 @@ public final class Arena {
                 continue;
             }
             Point next = Snake.nextCell(body.getLast(), direction);
-            int ownCell = body.indexOf(next);
             if (isWall(next) || opponentOccupies(index, next) || rivalNextCells.contains(next)
-                    || ownCell > 0 || (ownCell == 0 && (coins.contains(next) || body.lastIndexOf(next) > 0))) {
+                    || body.contains(next)) {
                 continue;
             }
             int safe = 1 + safeMovesAhead(index, afterMove(body, next), direction, rivalNextCells, remaining - 1);
@@ -378,12 +386,18 @@ public final class Arena {
      * @param next candidate head cell
      * @param blocksSmaller whether the move can cut off a smaller rival
      * @param blocksEqual whether the move can cut off an equal-length rival
-     * @param smallerRivals estimated positions of nearby smaller rivals
+     * @param smallerTarget estimated position of the shortest nearby rival, or null
      * @param prefersFood whether this robot favours food when evenly matched
      * @return priority score for the candidate, with higher scores preferred
      */
     private int movePriority(Point head, Point next, boolean blocksSmaller, boolean blocksEqual,
-                             List<Point> smallerRivals, boolean prefersFood) {
+                             Point smallerTarget, boolean prefersFood) {
+        if (blocksSmaller) {
+            return 7;
+        }
+        if (smallerTarget != null && distanceBetween(next, smallerTarget) < distanceBetween(head, smallerTarget)) {
+            return 6;
+        }
         if (magnetOnBoard != null && distanceBetween(head, magnetOnBoard) <= MAGNET_PURSUIT_RANGE
                 && distanceBetween(next, magnetOnBoard) < distanceBetween(head, magnetOnBoard)) {
             return 5;
@@ -395,19 +409,11 @@ public final class Arena {
                 return 4;
             }
         }
-        if (blocksSmaller) {
-            return 4;
-        }
         if (blocksEqual && !prefersFood) {
             return 3;
         }
         if (coins.contains(next)) {
             return 2;
-        }
-        for (Point rival : smallerRivals) {
-            if (distanceBetween(next, rival) < distanceBetween(head, rival)) {
-                return 1;
-            }
         }
         return blocksEqual ? 1 : 0;
     }
@@ -433,7 +439,16 @@ public final class Arena {
      * @return whether the player's speed boots are active
      */
     public boolean playerSpeedBoostActive() {
-        return boots.heldBy(0);
+        return speedBoostActive(0);
+    }
+
+    /**
+     * Reports whether a participant has active speed boots.
+     * @param index participant index
+     * @return whether the participant is scheduled at the faster rate
+     */
+    public boolean speedBoostActive(int index) {
+        return boots.heldBy(index);
     }
 
     /**
@@ -712,19 +727,7 @@ public final class Arena {
      * @return whether the participant can enter the cell
      */
     private boolean canEnter(int index, Point cell) {
-        return !isWall(cell) && !opponentOccupies(index, cell) && ownBodyAllows(index, cell);
-    }
-
-    /**
-     * Checks the moving snake's own cells, allowing a tail that leaves this turn.
-     * @param index moving participant
-     * @param cell proposed destination
-     * @return whether the move avoids hitting the snake's own body
-     */
-    private boolean ownBodyAllows(int index, Point cell) {
-        Snake snake = snakes.get(index);
-        // Our own tail leaves unless the move collects a coin.
-        return !snake.occupies(cell) || (snake.isTail(cell) && !coins.contains(cell));
+        return !isWall(cell) && !opponentOccupies(index, cell) && !snakes.get(index).occupies(cell);
     }
 
     /**
@@ -743,7 +746,7 @@ public final class Arena {
      * @return whether there is a rival body and no head, wall or self-collision
      */
     private boolean canCrossRivalBody(int index, Point cell) {
-        if (isWall(cell) || !ownBodyAllows(index, cell)) {
+        if (isWall(cell) || snakes.get(index).occupies(cell)) {
             return false;
         }
         boolean overlapsRival = false;
@@ -807,11 +810,20 @@ public final class Arena {
      * @return free cells in field order
      */
     private List<Point> freePickupCells() {
+        Set<Point> occupied = new HashSet<>(coins);
+        occupied.addAll(walls.getObstacles());
+        occupied.add(magnetOnBoard);
+        for (ArenaItem item : ArenaItem.values()) {
+            occupied.add(items.position(item));
+        }
+        for (int i = 0; i < snakes.size(); i++) {
+            occupied.addAll(getCells(i));
+        }
         List<Point> free = new ArrayList<>();
         for (int y = 0; y < SIZE; y++) {
             for (int x = 0; x < SIZE; x++) {
                 Point cell = new Point(x, y);
-                if (!coins.contains(cell) && !cell.equals(magnetOnBoard) && items.at(cell) == null && !walls.contains(cell) && !isOccupied(cell)) {
+                if (!occupied.contains(cell)) {
                     free.add(cell);
                 }
             }
