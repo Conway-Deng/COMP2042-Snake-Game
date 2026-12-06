@@ -4,6 +4,7 @@ import java.awt.Point;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 /** Runs the last-snake-standing match using one board snapshot per move. */
@@ -28,6 +29,7 @@ public final class Arena {
     private final int coinTarget;
     private final Obstacle walls;
     private int survivors;
+    private final ArenaItems items = new ArenaItems();
     private Point magnetOnBoard;
     private int magnetOwner = -1;
     private int movesUntilMagnet = MAGNET_DELAY;
@@ -54,6 +56,12 @@ public final class Arena {
     }
 
     Arena(List<Point> starts, char[] headings, List<Point> initialCoins, Point initialMagnet, Random random) {
+        this(starts, headings, initialCoins, initialMagnet, random, Map.of());
+    }
+
+    Arena(List<Point> starts, char[] headings, List<Point> initialCoins, Point initialMagnet,
+          Random random, Map<ArenaItem, Point> initialItems) {
+        initialItems.forEach(items::place);
         this.headings = headings.clone();
         this.random = random;
         coinTarget = initialCoins.isEmpty() ? STARTING_COINS : initialCoins.size();
@@ -70,6 +78,7 @@ public final class Arena {
         }
         magnetOnBoard = initialMagnet == null ? null : new Point(initialMagnet);
         refillCoins();
+        spawnItems();
     }
 
     /**
@@ -196,7 +205,7 @@ public final class Arena {
             Point next = Snake.nextCell(body.getLast(), direction);
             int ownCell = body.indexOf(next);
             if (isWall(next) || opponentOccupies(index, next) || rivalNextCells.contains(next)
-                    || ownCell > 0 || (ownCell == 0 && coins.contains(next))) {
+                    || ownCell > 0 || (ownCell == 0 && (coins.contains(next) || body.lastIndexOf(next) > 0))) {
                 continue;
             }
             int safe = 1 + safeMovesAhead(index, afterMove(body, next), direction, rivalNextCells, remaining - 1);
@@ -210,7 +219,9 @@ public final class Arena {
 
     private List<Point> afterMove(List<Point> body, Point next) {
         List<Point> moved = new ArrayList<>(body);
-        if (!coins.contains(next)) {
+        if (items.at(next) == ArenaItem.DIAMOND) {
+            moved.add(0, body.getFirst());
+        } else if (!coins.contains(next)) {
             moved.removeFirst();
         }
         moved.add(next);
@@ -240,6 +251,13 @@ public final class Arena {
         if (magnetOnBoard != null && distanceBetween(head, magnetOnBoard) <= MAGNET_PURSUIT_RANGE
                 && distanceBetween(next, magnetOnBoard) < distanceBetween(head, magnetOnBoard)) {
             return 5;
+        }
+        for (ArenaItem item : ArenaItem.values()) {
+            Point cell = items.position(item);
+            if (cell != null && distanceBetween(head, cell) <= MAGNET_PURSUIT_RANGE
+                    && distanceBetween(next, cell) < distanceBetween(head, cell)) {
+                return 4;
+            }
         }
         if (blocksSmaller) {
             return 4;
@@ -304,7 +322,12 @@ public final class Arena {
             } else {
                 Snake snake = snakes.get(i);
                 snake.move(directions[i]);
-                snake.finishMove(coins.remove(destinations[i]));
+                ArenaItem pickup = items.take(destinations[i]);
+                boolean coin = coins.remove(destinations[i]);
+                snake.finishMove(coin || pickup == ArenaItem.DIAMOND);
+                if (pickup == ArenaItem.DIAMOND) {
+                    snake.growExtraSegment();
+                }
                 headings[i] = directions[i];
                 List<Point> history = recentHeads.get(i);
                 history.add(destinations[i]);
@@ -325,6 +348,32 @@ public final class Arena {
         }
         refillCoins();
         spawnMagnetWhenReady();
+        if (getResult() == Result.PLAYING) {
+            spawnItems();
+        }
+    }
+
+    private void spawnItems() {
+        List<ArenaItem> ready = items.readyToSpawn();
+        if (ready.isEmpty()) {
+            return;
+        }
+        List<Point> free = freePickupCells();
+        for (ArenaItem item : ready) {
+            if (free.isEmpty()) {
+                break;
+            }
+            items.place(item, free.remove(random.nextInt(free.size())));
+        }
+    }
+
+    /**
+     * Locates an item for drawing.
+     * @param item pickup type
+     * @return a copy of its position, or null during its respawn delay
+     */
+    public Point getItemPosition(ArenaItem item) {
+        return items.position(item);
     }
 
     private boolean canEnter(int index, Point cell) {
@@ -364,7 +413,7 @@ public final class Arena {
         for (int y = 0; y < SIZE; y++) {
             for (int x = 0; x < SIZE; x++) {
                 Point cell = new Point(x, y);
-                if (!coins.contains(cell) && !cell.equals(magnetOnBoard) && !walls.contains(cell) && !isOccupied(cell)) {
+                if (!coins.contains(cell) && !cell.equals(magnetOnBoard) && items.at(cell) == null && !walls.contains(cell) && !isOccupied(cell)) {
                     free.add(cell);
                 }
             }
@@ -416,7 +465,8 @@ public final class Arena {
 
     private boolean canReceiveCoin(Point cell) {
         return cell.x >= 0 && cell.y >= 0 && cell.x < SIZE && cell.y < SIZE
-                && !walls.contains(cell) && !coins.contains(cell) && !isOccupied(cell);
+                && !walls.contains(cell) && !coins.contains(cell) && !cell.equals(magnetOnBoard)
+                && items.at(cell) == null && !isOccupied(cell);
     }
 
     private boolean canInterceptCoin(Point coin, Point target) {
