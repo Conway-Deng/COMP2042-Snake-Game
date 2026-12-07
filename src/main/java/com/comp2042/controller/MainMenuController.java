@@ -58,18 +58,21 @@ public class MainMenuController {
     @FXML
     private Slider volumeSlider;
     @FXML
-    private CheckBox musicToggle;
+    private CheckBox soundToggle;
     private final GameAudio audio = Main.getAudio();
     private final ViewManager viewManager = Main.getViewManager();
 
-    /** Selects Normal difficulty and connects the music toggle. */
+    /** Selects Normal and connects the shared sound controls. */
     @FXML
     private void initialize() {
         difficultyPicker.getItems().setAll(ClassicDifficulty.values());
         difficultyPicker.setValue(ClassicDifficulty.NORMAL);
-        audio.setMusicEnabled(musicToggle.isSelected());
-        musicToggle.selectedProperty().addListener((observable, wasSelected, selected) ->
-                audio.setMusicEnabled(selected));
+        audio.setSoundEnabled(soundToggle.isSelected());
+        audio.setVolume(volumeSlider.getValue() / 100.0);
+        soundToggle.selectedProperty().addListener((observable, wasSelected, selected) ->
+                audio.setSoundEnabled(selected));
+        volumeSlider.valueProperty().addListener((observable, previous, value) ->
+                audio.setVolume(value.doubleValue() / 100.0));
     }
 
     /** Opens a new game when the player presses Start and closes the menu window. */
@@ -107,7 +110,6 @@ public class MainMenuController {
         gameView.attachStatusPanel(layout);
         Scene scene = new Scene(layout);
 
-        audio.setVolume(volumeSlider.getValue() / 100.0);
         GameController controller = new GameController(game, gameView, gameStage, audio,
                 () -> launchArena(gameStage));
         gameView.setNextLevelAction(controller::openNextLevel);

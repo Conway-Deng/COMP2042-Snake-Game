@@ -27,9 +27,9 @@ In Classic, silver can appear again through random selection when the board has 
 
 Both levels support arrows and WASD. P pauses, a valid direction resumes, Tab restarts and Esc returns to the menu. Drag the window to resize it or use plus and minus to enter or leave full screen. Both levels draw the starter sprites, keep cells square and centre the board. In Arena, space beyond the field is shown in black.
 
-### Background music
+### Sound and volume
 
-One quiet track loops from the main menu through Classic and Arena. Clear **Music** in the main menu to mute that track. The **Coin volume** slider still controls the original pickup sound in Classic.
+One quiet track loops from the main menu through Classic and Arena. The **Volume** slider controls both the music and the original Classic pickup sound. Clear **Sound** to mute both while keeping the slider setting. Moving the slider to zero also silences both.
 
 Music credit — “8-Bit Curious Theme” by emanresU, released under CC0. [Source and licence](https://opengameart.org/content/8-bit-curious-theme).
 
@@ -43,7 +43,7 @@ Pickups take effect as soon as a snake reaches them. Players and robots follow t
 | Magnet | For about three seconds, collects coins up to three cells ahead and three to either side, including coins directly to either side. Each coin adds a segment. |
 | Glass helmet | For about two seconds, it lets a snake cross rival bodies and stops it at the border. When protection expires, a snake still overlapping a rival or pushing against the wall crashes. Self-collisions and head-on crashes still count. |
 | Speed boots | The collector moves one cell every 80 ms for 15 moves (about 1.20 s). Other snakes keep their normal 120 ms interval. These intervals are close to Classic Normal (118 ms) and its rainbow-coin boost (74 ms). There is time to turn between moves. |
-| Scout stone | For about three seconds, arrows track living rivals outside the usual view. Each reading shows the larger of the horizontal and vertical gaps in cells. A rival entering view or leaving the match loses its arrow. |
+| Scout stone | For about three seconds, arrows around your head point towards living rivals outside the view. Each number shows the greater of the horizontal and vertical gaps in cells. An arrow disappears when its rival enters view, crashes or the effect ends. |
 
 Robots check up to three moves ahead before chasing a pickup or trying to cut off a rival. They give larger snakes room and prioritise the shortest nearby rival when a safe attack is available. If the shortest rivals are equally long, the closer one takes priority. Each robot chooses from the visible board independently, so two can approach the same rival or even collide while trying. Robots can intercept either the player or another robot. At equal lengths, robots 1 and 3 favour interceptions, while robots 2 and 4 favour nearby food. A scout stone also lets a robot locate off-screen rivals. Pausing freezes the match clock and timed effects.
 
@@ -51,7 +51,7 @@ Arena checks the destination against the grid at the start of the move. An unpro
 
 ### Checking the changes
 
-The final suite runs 95 JUnit test cases. Each pull request to master runs the build, tests and Javadoc on Windows and Ubuntu.
+The final suite runs 97 JUnit test cases. Each pull request to master runs the build, tests and Javadoc on Windows and Ubuntu.
 
 | Design decision | Where to inspect it | How it is checked |
 |---|---|---|
@@ -66,7 +66,7 @@ No reproducible fault was observed in the routes above. Audio playback depends o
 
 ## Features Not Implemented
 
-Difficulty, coin volume and the music toggle are kept for the current session. Saving preferences to disk was left out because the settings are available in the main menu.
+Difficulty, master volume and the sound toggle are kept for the current session. Saving preferences to disk was left out because the settings are available in the main menu.
 
 ## New Java Classes
 
@@ -81,18 +81,18 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `model/Arena.java` | Owns the match state, applies directions together, resolves crashes and places coins. |
 | `model/RobotSteering.java` | Chooses robot turns from the current board and records each participant's recent route. |
 | `controller/ArenaController.java` | Starts and retries matches and handles keyboard input. |
-| `view/ArenaView.java` | Draws the area around the player, pickups, match controls and the result over the board. |
+| `view/ArenaView.java` | Draws the area around the player, pickups, scout arrows, match controls and the result over the board. |
 | `view/SnakeMotion.java` | Computes one shared offset for each snake and keeps the camera aligned with the player. |
 | `view/SnakeSprites.java` | Shares the starter artwork and sprite drawing across both game views. |
 | `view/BoardPane.java` | Fits the Classic and Arena canvases to the available space. |
 | `model/ArenaTest.java` | Checks safe starts, collisions, competition between robots, steering priorities, dropped coins and magnet use. |
 | `model/CoinFactory.java` | Selects and constructs the next coin. It places the five training colours in order, then resumes the existing random selection. |
-| `view/GameAudio.java` | Plays the original coin sound and owns the single background music player for the application. |
+| `view/GameAudio.java` | Plays the original coin sound and manages one background track, both under shared volume and mute settings. |
 | `controller/GameControllerTest.java` | Checks reverse keys and a sequence of key presses between moves, including holding a key before turning. |
 | `model/LevelProgressTest.java` | Checks the five training colours, the unlock and retry behaviour. |
 | `model/GameTest.java` | Checks adding points and resetting them. |
 | `view/BoardPaneTest.java` | Checks that cells stay square as the window changes shape. |
-| `view/ArenaViewTest.java` | Checks camera centring, connected turns and smooth transitions when a move arrives early. |
+| `view/ArenaViewTest.java` | Checks camera centring, connected turns, early movement updates and scout arrow spacing. |
 | `view/SnakeSpritesTest.java` | Checks the four rotations of the starter corner sprite. |
 | `view/GameViewTest.java` | Checks the tail sprite angle for each direction, both inside the board and across an edge. |
 | `model/SnakeTest.java` | Checks border behaviour, growth after a pickup, self-collision and entry into a departing tail cell. |
@@ -104,7 +104,7 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | File under the production path above | Change and reason |
 |---|---|
 | `Main.java`, `view/ViewManager.java` | Updated references after moving the classes into packages and documented the entry point and the two windows. Main starts one shared audio service and disposes of its music player on exit. |
-| `controller/MainMenuController.java` | Starts Level 1 with the chosen original difficulty, switches the same window to Arena on request and returns to the existing menu when the window closes. The menu also controls whether the shared track is audible. |
+| `controller/MainMenuController.java` | Starts Level 1 with the chosen original difficulty, switches the same window to Arena on request and returns to the existing menu when the window closes. The menu connects the shared sound switch and volume slider. |
 | `controller/GameController.java` | Keeps input private, rejects reversals, delegates coin creation and advances a round one tick at a time. Retry resets the snake, obstacles and target. |
 | `view/GameView.java` | Draws the board, overlays and status, using the original images shared through `SnakeSprites`. Each frame reads the body positions once and rotates the canvas around each sprite's centre. This avoids creating a new image for every segment on each move. Score and controls sit above the board. |
 | `model/Snake.java` | Calculates movement and collisions without loading JavaFX images. Position accessors return copies so outside code cannot move the snake by changing a returned point. |

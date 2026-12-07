@@ -14,14 +14,12 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
-import javafx.scene.shape.Polygon;
 import javafx.scene.text.Font;
 import javafx.scene.text.TextAlignment;
 
@@ -41,6 +39,9 @@ public final class ArenaView extends BorderPane {
     private static final String HUD_FONT = "SF Pixelate";
     private static final Color PLAYER_MARKER = Color.web("#2b6490");
     private static final Color RIVAL_MARKER = Color.web("#a52828");
+    private static final Color SCOUT_BADGE = Color.web("#23485f");
+    private static final double SCOUT_RADIUS = CELL * 1.7;
+    private static final double SCOUT_SPACING = 32;
     private static final LinearGradient HELMET_GLASS = new LinearGradient(0, 0, 1, 1, true,
             CycleMethod.NO_CYCLE, new Stop(0, Color.rgb(212, 251, 255, 0.68)),
             new Stop(0.48, Color.rgb(165, 227, 245, 0.12)),
@@ -50,17 +51,13 @@ public final class ArenaView extends BorderPane {
     private final Image magnetIcon = loadPickup("magnet");
     private final Canvas board = new Canvas(VISIBLE_CELLS * CELL, VISIBLE_CELLS * CELL);
     private final Label status = new Label();
-    private final FlowPane tracker = new FlowPane(14, 4);
-    private final Label scoutStatus = new Label("Scout stone");
-    private static final int PARTICIPANTS = 5;
-    private final Polygon[] scoutArrows = new Polygon[PARTICIPANTS];
-    private final Label[] scoutReadings = new Label[PARTICIPANTS];
     private final Label hint = new Label();
     private final Label resultLabel = new Label();
     private final BoardPane boardPane = new BoardPane(board, this::redrawBoard);
     private final Map<ArenaItem, Image> itemIcons = new EnumMap<>(ArenaItem.class);
     private final List<SnakeMotion> motions = new ArrayList<>();
     private final Font markerFont = Font.font(8);
+    private final Font scoutFont = Font.font(HUD_FONT, 12);
     private final AnimationTimer movement = new AnimationTimer() {
         /**
          * Paints a transition on a JavaFX frame until all snakes reach their cells.
@@ -76,6 +73,7 @@ public final class ArenaView extends BorderPane {
         }
     };
     private Arena displayedArena;
+    private Map<Integer, Point> scoutTargets = Map.of();
 
     /** Builds the board and the replay controls shown above it. */
     public ArenaView() {
@@ -100,40 +98,12 @@ public final class ArenaView extends BorderPane {
             label.setWrapText(true);
             label.setTextAlignment(TextAlignment.CENTER);
         }
-        configureTracker();
-        VBox header = new VBox(6, status, tracker, hint, createItemLegend(), controls);
+        VBox header = new VBox(6, status, hint, createItemLegend(), controls);
         header.setAlignment(Pos.CENTER);
         header.setStyle("-fx-background-color: #eef1e0;");
         header.setPadding(new Insets(10, 10, 0, 10));
         setTop(header);
         setCenter(boardPane);
-    }
-
-    /** Creates the scout arrow and distance label for each opponent. */
-    private void configureTracker() {
-        tracker.setId("scout-tracker");
-        tracker.setAlignment(Pos.CENTER);
-        tracker.setMinWidth(0);
-        tracker.setPrefWrapLength(415);
-        tracker.managedProperty().bind(tracker.visibleProperty());
-        scoutStatus.setTextFill(LABEL_COLOR);
-        scoutStatus.setFont(Font.font(HUD_FONT, 13));
-        tracker.getChildren().add(scoutStatus);
-        for (int i = 1; i < scoutArrows.length; i++) {
-            Polygon arrow = new Polygon(-7, -5, 8, 0, -7, 5, -4, 0);
-            arrow.setId("scout-arrow-" + i);
-            arrow.setFill(RIVAL_MARKER);
-            Label reading = new Label();
-            reading.setId("scout-reading-" + i);
-            reading.setTextFill(RIVAL_MARKER);
-            reading.setFont(Font.font(HUD_FONT, 13));
-            HBox indicator = new HBox(5, arrow, reading);
-            indicator.setAlignment(Pos.CENTER_LEFT);
-            indicator.managedProperty().bind(indicator.visibleProperty());
-            tracker.getChildren().add(indicator);
-            scoutArrows[i] = arrow;
-            scoutReadings[i] = reading;
-        }
     }
 
     /**
@@ -189,7 +159,7 @@ public final class ArenaView extends BorderPane {
         String helmet = arena.helmetActive(0) ? "   |   Helmet active" : "";
         String boots = arena.playerSpeedBoostActive() ? "   |   Speed boost active" : "";
         hint.setText(message + magnet + helmet + boots);
-        showTracker(arena);
+        scoutTargets = arena.scoutRivals(0);
         showResult(arena.getResult());
         updateDrawingPositions(arena);
     }
@@ -260,26 +230,6 @@ public final class ArenaView extends BorderPane {
     private boolean movementInProgress() {
         long now = System.nanoTime();
         return motions.stream().anyMatch(motion -> motion.progress(now) < 1);
-    }
-
-    /**
-     * Updates the arrows and distances for the player’s current scout targets.
-     * @param arena match state after the current turn
-     */
-    private void showTracker(Arena arena) {
-        tracker.setVisible(arena.isScanning(0));
-        Map<Integer, Point> rivals = arena.scoutRivals(0);
-        scoutStatus.setText(rivals.isEmpty() ? "Scout stone: no rivals outside your view" : "Scout stone");
-        Point player = arena.getPlayerHead();
-        for (int i = 1; i < scoutArrows.length; i++) {
-            Point target = rivals.get(i);
-            Polygon arrow = scoutArrows[i];
-            arrow.getParent().setVisible(target != null);
-            if (target != null) {
-                arrow.setRotate(Math.toDegrees(Math.atan2(target.y - player.y, target.x - player.x)));
-                scoutReadings[i].setText("Robot " + i + " · " + Arena.scoutDistance(player, target) + " cells");
-            }
-        }
     }
 
     /**
@@ -364,6 +314,98 @@ public final class ArenaView extends BorderPane {
             drawMarker(gc, head, i == 0 ? "P" : Integer.toString(i),
                     i == 0 ? PLAYER_MARKER : RIVAL_MARKER);
         }
+        drawScoutArrows(gc, playerHead, heads);
+    }
+
+    /**
+     * Draws off-screen rival arrows around the player's head at their rendered bearings.
+     * @param gc drawing surface
+     * @param playerCell current grid cell of the player's head
+     * @param heads animated head positions in participant order
+     */
+    private void drawScoutArrows(GraphicsContext gc, Point playerCell, Point2D[] heads) {
+        if (scoutTargets.isEmpty() || heads[0] == null) {
+            return;
+        }
+        Point2D player = heads[0];
+        Point2D center = player.add(0.5, 0.5).multiply(CELL);
+        List<Point2D> placed = new ArrayList<>();
+        for (var target : scoutTargets.entrySet()) {
+            Point2D rival = heads[target.getKey()];
+            if (rival == null || rival.equals(player)) {
+                continue;
+            }
+            Point2D direction = rival.subtract(player).normalize();
+            Point2D anchor = scoutArrowAnchor(center, direction, placed);
+            placed.add(anchor);
+            int distance = Arena.scoutDistance(playerCell, target.getValue());
+            drawScoutArrow(gc, anchor, direction, distance);
+        }
+    }
+
+    /**
+     * Finds an arrow position on its bearing, moving outward if another arrow is too close.
+     * @param center player head centre in drawing coordinates
+     * @param direction unit vector pointing toward the rival
+     * @param placed anchor positions used by earlier arrows
+     * @return arrow anchor near the player
+     */
+    static Point2D scoutArrowAnchor(Point2D center, Point2D direction, List<Point2D> placed) {
+        double radius = SCOUT_RADIUS;
+        Point2D anchor = center.add(direction.multiply(radius));
+        while (nearAnotherArrow(anchor, placed)) {
+            radius += SCOUT_SPACING;
+            anchor = center.add(direction.multiply(radius));
+        }
+        return anchor;
+    }
+
+    /**
+     * Checks whether an arrow and its distance badge have enough room.
+     * @param anchor position being considered
+     * @param placed arrow positions already in use
+     * @return whether the position is too close to another arrow
+     */
+    private static boolean nearAnotherArrow(Point2D anchor, List<Point2D> placed) {
+        for (Point2D other : placed) {
+            if (anchor.distance(other) < SCOUT_SPACING - 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Draws a directional arrow and a horizontal distance badge below it.
+     * @param gc drawing surface
+     * @param anchor arrow position in world pixels
+     * @param direction unit vector pointing toward the rival
+     * @param distance greater of the horizontal and vertical gaps in cells
+     */
+    private void drawScoutArrow(GraphicsContext gc, Point2D anchor, Point2D direction, int distance) {
+        gc.save();
+        gc.translate(anchor.getX(), anchor.getY());
+        gc.save();
+        gc.rotate(Math.toDegrees(Math.atan2(direction.getY(), direction.getX())));
+        gc.setFill(SCOUT_BADGE);
+        gc.setStroke(Color.WHITE);
+        gc.setLineWidth(1.5);
+        double[] xs = {-7, 9, -7, -4};
+        double[] ys = {-6, 0, 6, 0};
+        gc.fillPolygon(xs, ys, xs.length);
+        gc.strokePolygon(xs, ys, xs.length);
+        gc.restore();
+
+        gc.setFill(SCOUT_BADGE);
+        gc.fillRoundRect(-12, 7, 24, 15, 6, 6);
+        gc.setStroke(Color.WHITE);
+        gc.setLineWidth(1);
+        gc.strokeRoundRect(-12, 7, 24, 15, 6, 6);
+        gc.setFill(Color.WHITE);
+        gc.setFont(scoutFont);
+        gc.setTextAlign(TextAlignment.CENTER);
+        gc.fillText(Integer.toString(distance), 0, 19);
+        gc.restore();
     }
 
     /**

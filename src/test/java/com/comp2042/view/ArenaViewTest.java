@@ -65,4 +65,31 @@ class ArenaViewTest {
         assertEquals(Arena.moveIntervalMillis(true) * 1_000_000L, moved.durationNanos());
         assertEquals(new Point2D(10, 10), moved.headPosition(moved.progress(80_000_001)));
     }
+
+    @Test
+    void scoutArrowPointsTowardARivalFromTheCurrentPlayerHead() {
+        Point2D player = new Point2D(50, 80);
+        Point2D toRival = new Point2D(-3, 4).normalize();
+        Point2D arrow = ArenaView.scoutArrowAnchor(player, toRival, List.of());
+        assertEquals(toRival.getX(), arrow.subtract(player).normalize().getX(), 1e-9);
+        assertEquals(toRival.getY(), arrow.subtract(player).normalize().getY(), 1e-9);
+
+        Point2D shiftedPlayer = player.add(12.5, -8);
+        Point2D shiftedArrow = ArenaView.scoutArrowAnchor(shiftedPlayer, toRival, List.of());
+        assertEquals(12.5, shiftedArrow.getX() - arrow.getX(), 1e-9);
+        assertEquals(-8, shiftedArrow.getY() - arrow.getY(), 1e-9);
+    }
+
+    @Test
+    void scoutArrowsKeepTheirBearingWhenSeveralRivalsAreInTheSameDirection() {
+        Point2D center = new Point2D(20, 20);
+        Point2D east = new Point2D(1, 0);
+        Point2D first = ArenaView.scoutArrowAnchor(center, east, List.of());
+        Point2D second = ArenaView.scoutArrowAnchor(center, east, List.of(first));
+        Point2D third = ArenaView.scoutArrowAnchor(center, east, List.of(first, second));
+        assertEquals(20, second.getY());
+        assertEquals(20, third.getY());
+        assertEquals(first.distance(second), second.distance(third), 1e-9);
+        assertEquals(32, second.distance(third), 1e-9);
+    }
 }
