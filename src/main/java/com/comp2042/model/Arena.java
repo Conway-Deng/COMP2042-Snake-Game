@@ -160,6 +160,15 @@ public final class Arena {
     }
 
     /**
+     * Provides the movement interval used by the clock and the drawing transition.
+     * @param boosted whether the snake has speed boots
+     * @return milliseconds between that snake's moves
+     */
+    public static int moveIntervalMillis(boolean boosted) {
+        return (boosted ? FAST_MOVE_PULSES : NORMAL_MOVE_PULSES) * CLOCK_PULSE_MS;
+    }
+
+    /**
      * Checks the player's schedule before the next clock pulse is applied.
      * @return whether the next pulse consumes the player's pending steering input
      */

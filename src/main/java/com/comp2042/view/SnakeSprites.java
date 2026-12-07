@@ -3,7 +3,6 @@ package com.comp2042.view;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
-import javafx.geometry.Point2D;
 
 import java.awt.Point;
 import java.util.List;
@@ -19,12 +18,10 @@ final class SnakeSprites {
     /**
      * Draws a snake whose cells run from tail to head.
      * @param gc drawing surface
-     * @param motion current snake positions and their drawing transition
-     * @param fraction elapsed portion of the transition
+     * @param cells current pose from tail to head
      * @param size width of one cell
      */
-    void drawArenaSnake(GraphicsContext gc, SnakeMotion motion, double fraction, double size) {
-        List<Point> cells = motion.to();
+    void drawArenaSnake(GraphicsContext gc, List<Point> cells, double size) {
         int first = 0;
         // Fresh growth can stack multiple segments on the same tail cell.
         while (first + 1 < cells.size() && cells.get(first).equals(cells.get(first + 1))) {
@@ -34,21 +31,19 @@ final class SnakeSprites {
         for (int i = first; i < last; i++) {
             Point cell = cells.get(i);
             Point next = cells.get(i + 1);
-            Point2D position = motion.position(i, fraction);
             if (i == first) {
-                draw(gc, tail, position.getX(), position.getY(), heading(cell, next), size);
+                draw(gc, tail, cell, heading(cell, next), size);
                 continue;
             }
             Point previous = cells.get(i - 1);
             if (previous.x == next.x || previous.y == next.y) {
-                draw(gc, body, position.getX(), position.getY(), previous.x == next.x ? 0 : 270, size);
+                draw(gc, body, cell, previous.x == next.x ? 0 : 270, size);
             } else {
-                draw(gc, turn, position.getX(), position.getY(), cornerAngle(previous, cell, next), size);
+                draw(gc, turn, cell, cornerAngle(previous, cell, next), size);
             }
         }
         int angle = first == last ? 0 : heading(cells.get(last - 1), cells.getLast());
-        Point2D position = motion.position(last, fraction);
-        draw(gc, head, position.getX(), position.getY(), angle, size);
+        draw(gc, head, cells.getLast(), angle, size);
     }
 
     /**

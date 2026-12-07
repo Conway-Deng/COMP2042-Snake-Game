@@ -47,11 +47,11 @@ Pickups take effect as soon as a snake reaches them. Players and robots follow t
 
 Robots check up to three moves ahead before chasing a pickup or trying to cut off a rival. They give larger snakes room and prioritise the shortest nearby rival when a safe attack is available. If the shortest rivals are equally long, the closer one takes priority. Each robot chooses from the visible board independently, so two can approach the same rival or even collide while trying. Robots can intercept either the player or another robot. At equal lengths, robots 1 and 3 favour interceptions, while robots 2 and 4 favour nearby food. A scout stone also lets a robot locate off-screen rivals. Pausing freezes the match clock and timed effects.
 
-Arena checks the destination against the grid at the start of the move. An unprotected head that enters an occupied body or tail cell crashes on that move, even if the tail would have moved away. A glass helmet can cross an opponent's body or hold the snake at the outside wall, and it cannot protect against self-collisions or head-on crashes. The view draws 110 ms transitions for normal movement and 70 ms for boosted movement, keeping the player's head centred as the board scrolls.
+Arena checks the destination against the grid at the start of the move. An unprotected head that enters an occupied body or tail cell crashes on that move, even if the tail would have moved away. A glass helmet can cross an opponent's body or hold the snake at the outside wall, and it cannot protect against self-collisions or head-on crashes. The view takes its animation time from the movement clock. It draws the connected snake sprites together so turns stay joined and the player's head stays centred. A large WIN, LOSE or DRAW appears when the match ends.
 
 ### Checking the changes
 
-The final suite runs 92 JUnit test cases. Each pull request to master runs the build, tests and Javadoc on Windows and Ubuntu.
+The final suite runs 95 JUnit test cases. Each pull request to master runs the build, tests and Javadoc on Windows and Ubuntu.
 
 | Design decision | Where to inspect it | How it is checked |
 |---|---|---|
@@ -81,8 +81,8 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `model/Arena.java` | Owns the match state, applies directions together, resolves crashes and places coins. |
 | `model/RobotSteering.java` | Chooses robot turns from the current board and records each participant's recent route. |
 | `controller/ArenaController.java` | Starts and retries matches and handles keyboard input. |
-| `view/ArenaView.java` | Draws the area around the player, the world boundary, pickups and match controls. |
-| `view/SnakeMotion.java` | Computes the drawing position between two grid moves so the board can scroll with the player. |
+| `view/ArenaView.java` | Draws the area around the player, pickups, match controls and the result over the board. |
+| `view/SnakeMotion.java` | Computes one shared offset for each snake and keeps the camera aligned with the player. |
 | `view/SnakeSprites.java` | Shares the starter artwork and sprite drawing across both game views. |
 | `view/BoardPane.java` | Fits the Classic and Arena canvases to the available space. |
 | `model/ArenaTest.java` | Checks safe starts, collisions, competition between robots, steering priorities, dropped coins and magnet use. |
@@ -92,7 +92,7 @@ Production paths below start at `src/main/java/com/comp2042/`. Test paths start 
 | `model/LevelProgressTest.java` | Checks the five training colours, the unlock and retry behaviour. |
 | `model/GameTest.java` | Checks adding points and resetting them. |
 | `view/BoardPaneTest.java` | Checks that cells stay square as the window changes shape. |
-| `view/ArenaViewTest.java` | Checks camera following and keeping the player centred at map edges. |
+| `view/ArenaViewTest.java` | Checks camera centring, connected turns and smooth transitions when a move arrives early. |
 | `view/SnakeSpritesTest.java` | Checks the four rotations of the starter corner sprite. |
 | `view/GameViewTest.java` | Checks the tail sprite angle for each direction, both inside the board and across an edge. |
 | `model/SnakeTest.java` | Checks border behaviour, growth after a pickup, self-collision and entry into a departing tail cell. |
