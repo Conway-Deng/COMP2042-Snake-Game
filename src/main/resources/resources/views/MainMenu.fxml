@@ -29,11 +29,11 @@
         <Button fx:id="btn_start" minHeight="40.0" prefWidth="176.0" onAction="#handleStart"
                 styleClass="startAndQuitBtn" text="Start" />
         <HBox alignment="CENTER" spacing="12.0">
-            <Label id="volumeLabel" text="Coin volume" />
-            <Slider fx:id="volumeSlider" accessibleText="Coin sound volume" prefWidth="140.0"
+            <CheckBox fx:id="soundToggle" text="Sound" accessibleText="Game sound"
+                      selected="true" />
+            <Label id="volumeLabel" text="Volume" />
+            <Slider fx:id="volumeSlider" accessibleText="Master volume" prefWidth="140.0"
                     min="0.0" max="100.0" value="50.0" />
         </HBox>
-        <CheckBox fx:id="musicToggle" text="Music" accessibleText="Background music"
-                  selected="true" />
     </children>
 </VBox>

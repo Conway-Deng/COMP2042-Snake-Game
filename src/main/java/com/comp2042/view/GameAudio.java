@@ -5,13 +5,13 @@ import javafx.scene.media.Media;
 import javafx.scene.media.MediaException;
 import javafx.scene.media.MediaPlayer;
 
-/** Plays the coin effect and keeps one background track for the whole application. */
+/** Plays the coin effect and one background track using the same volume and mute settings. */
 public final class GameAudio {
-    private static final double MUSIC_VOLUME = 0.12;
+    private static final double MUSIC_VOLUME_SCALE = 0.24;
     private MediaPlayer music;
-    private boolean musicEnabled = true;
+    private boolean soundEnabled = true;
     private AudioClip coin;
-    private double volume;
+    private double volume = 0.5;
     private boolean unavailable;
 
     /** Loads the bundled track and starts its loop when the menu first opens. */
@@ -29,8 +29,7 @@ public final class GameAudio {
             Media media = new Media(resource.toExternalForm());
             MediaPlayer player = new MediaPlayer(media);
             music = player;
-            player.setVolume(MUSIC_VOLUME);
-            player.setMute(!musicEnabled);
+            applySoundSettings();
             player.setCycleCount(MediaPlayer.INDEFINITE);
             media.setOnError(() -> System.err.println("Background music unavailable: " + media.getError()));
             player.setOnError(() -> System.err.println("Background music unavailable: " + player.getError()));
@@ -42,13 +41,26 @@ public final class GameAudio {
     }
 
     /**
-     * Changes whether the loop is audible without restarting it.
-     * @param enabled whether background music can be heard
+     * Turns all game sound on or off while keeping the selected volume.
+     * @param enabled whether sound is enabled
      */
-    public void setMusicEnabled(boolean enabled) {
-        musicEnabled = enabled;
+    public void setSoundEnabled(boolean enabled) {
+        soundEnabled = enabled;
+        applySoundSettings();
+    }
+
+    /** Updates both sound sources and keeps the music quieter than the pickup. */
+    private void applySoundSettings() {
+        boolean muted = !soundEnabled || volume == 0;
         if (music != null) {
-            music.setMute(!enabled);
+            music.setVolume(volume * MUSIC_VOLUME_SCALE);
+            music.setMute(muted);
+        }
+        if (coin != null) {
+            coin.setVolume(volume);
+            if (muted) {
+                coin.stop();
+            }
         }
     }
 
@@ -61,16 +73,17 @@ public final class GameAudio {
     }
 
     /**
-     * Sets the volume for subsequent coin pickups.
-     * @param volume a fraction from zero (muted) to one (full volume)
+     * Sets the shared volume for the background track and coin sound.
+     * @param volume a fraction from zero (silent) to one (full volume)
      */
     public void setVolume(double volume) {
         this.volume = Math.clamp(volume, 0.0, 1.0);
+        applySoundSettings();
     }
 
     /** Loads the clip on first use and plays it once for a pickup. */
     public void playCoin() {
-        if (volume == 0 || unavailable) {
+        if (!soundEnabled || volume == 0 || unavailable) {
             return;
         }
         try {
@@ -81,8 +94,9 @@ public final class GameAudio {
                     return;
                 }
                 coin = new AudioClip(resource.toExternalForm());
+                coin.setVolume(volume);
             }
-            coin.play(volume);
+            coin.play();
         } catch (MediaException | UnsatisfiedLinkError ex) {
             unavailable = true;
             System.err.println("Coin sound unavailable: " + ex.getMessage());
