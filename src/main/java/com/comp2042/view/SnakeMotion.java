@@ -5,7 +5,13 @@ import java.awt.Point;
 import java.util.List;
 import javafx.geometry.Point2D;
 
-/** Moves the complete Arena sprite pose between committed positions. */
+/**
+ * Moves the complete Arena sprite pose between committed positions.
+ * @param cells committed positions ordered from tail to head
+ * @param startHead head position where the transition starts
+ * @param startedAt transition start time in nanoseconds
+ * @param durationNanos transition duration, or zero when settled
+ */
 record SnakeMotion(List<Point> cells, Point2D startHead, long startedAt, long durationNanos) {
     /**
      * Displays the current positions without a transition.
