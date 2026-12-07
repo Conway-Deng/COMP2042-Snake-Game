@@ -201,14 +201,6 @@ public class Snake {
     }
 
     /**
-     * Checks whether the head overlaps a stored body cell.
-     * @return true if the body contains the current head position
-     */
-    public boolean hitSelf() {
-        return body.contains(head);
-    }
-
-    /**
      * Counts the whole snake.
      * @return number of segments including the head
      */
