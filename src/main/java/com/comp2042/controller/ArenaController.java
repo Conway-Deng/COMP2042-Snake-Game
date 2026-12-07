@@ -99,9 +99,7 @@ public final class ArenaController {
         Arena.Result result = arena.getResult();
         view.render(arena, switch (result) {
             case PLAYING -> "Use your body to block rivals. Eat the coins they drop.";
-            case WON -> "You win! Every rival crashed.";
-            case LOST -> "You crashed. Press Tab to try again.";
-            case DRAW -> "Draw. All remaining snakes crashed together.";
+            case WON, LOST, DRAW -> "Press Tab to play again or Esc for the menu.";
         });
         if (result != Arena.Result.PLAYING) {
             timer.stop();

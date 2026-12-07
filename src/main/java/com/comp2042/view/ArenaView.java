@@ -15,6 +15,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
@@ -55,6 +56,7 @@ public final class ArenaView extends BorderPane {
     private final Polygon[] scoutArrows = new Polygon[PARTICIPANTS];
     private final Label[] scoutReadings = new Label[PARTICIPANTS];
     private final Label hint = new Label();
+    private final Label resultLabel = new Label();
     private final BoardPane boardPane = new BoardPane(board, this::redrawBoard);
     private final Map<ArenaItem, Image> itemIcons = new EnumMap<>(ArenaItem.class);
     private final List<SnakeMotion> motions = new ArrayList<>();
@@ -78,6 +80,12 @@ public final class ArenaView extends BorderPane {
     /** Builds the board and the replay controls shown above it. */
     public ArenaView() {
         boardPane.setGridSize(VISIBLE_CELLS, VISIBLE_CELLS, CELL);
+        resultLabel.setId("arena-result");
+        resultLabel.setFont(Font.font("SF Pixelate Shaded", 42));
+        resultLabel.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        resultLabel.setMouseTransparent(true);
+        resultLabel.setVisible(false);
+        boardPane.getChildren().add(resultLabel);
         setFocusTraversable(true);
         setStyle("-fx-background-color: white;");
         status.setTextFill(Color.web("#263527"));
@@ -182,7 +190,34 @@ public final class ArenaView extends BorderPane {
         String boots = arena.playerSpeedBoostActive() ? "   |   Speed boost active" : "";
         hint.setText(message + magnet + helmet + boots);
         showTracker(arena);
+        showResult(arena.getResult());
         updateDrawingPositions(arena);
+    }
+
+    /**
+     * Shows the match outcome over the board and clears it for a new round.
+     * @param result outcome relative to the player
+     */
+    private void showResult(Arena.Result result) {
+        if (result == Arena.Result.PLAYING) {
+            resultLabel.setVisible(false);
+            return;
+        }
+        resultLabel.setText(switch (result) {
+            case WON -> "WIN";
+            case LOST -> "LOSE";
+            case DRAW -> "DRAW";
+            case PLAYING -> "";
+        });
+        String colour = switch (result) {
+            case WON -> "#245838";
+            case LOST -> "#a52828";
+            case DRAW, PLAYING -> "#314659";
+        };
+        resultLabel.setStyle("-fx-background-color: #feffe4; -fx-background-radius: 9;"
+                + "-fx-padding: 14 28; -fx-border-radius: 9; -fx-border-width: 2;"
+                + "-fx-border-color: " + colour + "; -fx-text-fill: " + colour + ";");
+        resultLabel.setVisible(true);
     }
 
     /**
@@ -279,8 +314,8 @@ public final class ArenaView extends BorderPane {
         long now = System.nanoTime();
         SnakeMotion player = motions.getFirst();
         Point playerHead = arena.getPlayerHead();
-        Point2D focus = player.to().isEmpty() ? new Point2D(playerHead.x, playerHead.y)
-                : player.position(player.to().size() - 1, player.progress(now));
+        Point2D focus = player.cells().isEmpty() ? new Point2D(playerHead.x, playerHead.y)
+                : player.headPosition(player.progress(now));
         double left = viewportStart(focus.getX());
         double top = viewportStart(focus.getY());
         gc.translate(-left * CELL, -top * CELL);
@@ -306,12 +341,16 @@ public final class ArenaView extends BorderPane {
         Point2D[] heads = new Point2D[motions.size()];
         for (int i = 0; i < motions.size(); i++) {
             SnakeMotion motion = motions.get(i);
-            if (motion.to().isEmpty()) {
+            if (motion.cells().isEmpty()) {
                 continue;
             }
             double fraction = motion.progress(now);
-            snakeSprites.drawArenaSnake(gc, motion, fraction, CELL);
-            heads[i] = motion.position(motion.to().size() - 1, fraction);
+            Point2D offset = motion.offset(fraction);
+            gc.save();
+            gc.translate(offset.getX() * CELL, offset.getY() * CELL);
+            snakeSprites.drawArenaSnake(gc, motion.cells(), CELL);
+            gc.restore();
+            heads[i] = motion.headPosition(fraction);
         }
         // Paint head overlays above every sprite, with the player's marker last.
         for (int i = heads.length - 1; i >= 0; i--) {
