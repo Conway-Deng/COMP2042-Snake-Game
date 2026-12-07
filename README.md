@@ -49,14 +49,15 @@ Robots check up to three moves ahead before chasing a pickup or trying to cut of
 
 Arena checks the destination against the grid at the start of the move. An unprotected head that enters an occupied body or tail cell crashes on that move, even if the tail would have moved away. A glass helmet can cross an opponent's body or hold the snake at the outside wall, and it cannot protect against self-collisions or head-on crashes. The view takes its animation time from the movement clock. It draws the connected snake sprites together so turns stay joined and the player's head stays centred. A large WIN, LOSE or DRAW appears when the match ends.
 
-### Checking the changes
+### Refactoring and Design Patterns
 
 The final suite runs 97 JUnit test cases. Each pull request to master runs the build, tests and Javadoc on Windows and Ubuntu.
 
-| Design decision | Where to inspect it | How it is checked |
+| Design decision | What changed and why | How it is checked |
 |---|---|---|
-| Keep image loading in the view so movement rules can run without a game window. | `model/Snake.java`, `view/SnakeSprites.java`, `view/GameView.java` | `SnakeTest` covers growth, self-collision and edge wrapping. `GameViewTest` checks the tail direction after crossing an edge. |
-| Keep coin creation in one place and let each coin subclass describe its reward. | `model/CoinFactory.java` and the four `Coin` subclasses | `CoinFactoryTest` checks fixed rolls and the silver rule. `LevelProgressTest` checks the five colours and unlock on all three difficulties. |
+| MVC-style separation and single responsibility | The starter `Snake` loaded JavaFX images itself. `model/Snake.java` now handles movement and collisions, `view/SnakeSprites.java` and `view/GameView.java` handle drawing, and `controller/GameController.java` coordinates input and updates. Movement rules can be checked without a game window. | `SnakeTest` checks movement, growth, self-collision and wrapping. `GameViewTest` checks the tail direction after wrapping. |
+| Simple Factory | The starter controller chose and constructed each coin and repeated the same condition for gold and rainbow. `model/CoinFactory.java` now selects and creates the coin in one place. | `CoinFactoryTest` checks fixed rolls, including gold and rainbow. `LevelProgressTest` checks the five colours and the unlock on all three difficulties. |
+| Polymorphism | The starter controller checked coin types to decide rewards. `GameController.applyCoinReward()` now calls methods on `Coin`. Subclasses such as `GoldCoin` and `RainbowCoin` override the reward they supply. | `CoinFactoryTest` checks points, speed, wrapping and the silver wall rule. |
 | Keep robot route selection in its own class so changes to tactics stay apart from scoring and collisions. | `model/RobotSteering.java` | `ArenaTest` checks safe wall turns, escaping repeated routes and choosing shorter rivals. |
 | Resolve all snakes due on the same step against one board before updating survivors. | `model/Arena.java` | `ArenaTest` checks simultaneous crashes and match results. `ArenaItemTest` checks shield expiry, faster movement and tracking live rivals. |
 

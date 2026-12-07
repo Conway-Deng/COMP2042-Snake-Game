@@ -1,6 +1,6 @@
 package com.comp2042.model;
 
-import java.awt.*;
+import java.awt.Point;
 import java.util.ArrayList;
 import java.util.Collections;
 
@@ -51,6 +51,7 @@ public class Snake {
      * @param from current cell
      * @param direction direction of movement
      * @return the adjacent cell in that direction
+     * @throws IllegalArgumentException if the direction is unknown
      */
     static Point nextCell(Point from, char direction) {
         return switch (direction) {
@@ -81,6 +82,7 @@ public class Snake {
      * Converts a direction into a clockwise rotation measured from up.
      * @param direction direction to convert
      * @return rotation in degrees
+     * @throws IllegalArgumentException if the direction is unknown
      */
     private static int angle(char direction) {
         return switch (direction) {
